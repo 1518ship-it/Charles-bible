@@ -2124,11 +2124,477 @@ function renderAccessoryHeaderBanner(itemId, scale) {
   return r;
 }
 
+// ============================================================================
+// 🎄 크리스마스 특별 이벤트: 동적 커스텀 크리스마스 트리 픽셀 엔진 (0.5px HD)
+// ============================================================================
+const CHRISTMAS_TREE_SLOTS = [
+  { index: 0, x: 9.5,  y: 3.0,  minStage: 2, label: '위쪽 왼쪽' },
+  { index: 1, x: 14.5, y: 3.5,  minStage: 2, label: '위쪽 오른쪽' },
+  { index: 2, x: 4.2,  y: 8.8,  minStage: 3, label: '중간 왼쪽' },
+  { index: 3, x: 19.8, y: 8.8,  minStage: 3, label: '중간 오른쪽' },
+  { index: 4, x: 2.4,  y: 12.5, minStage: 4, label: '아래 왼쪽' },
+  { index: 5, x: 21.6, y: 12.5, minStage: 4, label: '아래 오른쪽' },
+  { index: 6, x: 0.6,  y: 15.5, minStage: 5, label: '맨아래 왼쪽' },
+  { index: 7, x: 23.4, y: 15.5, minStage: 5, label: '맨아래 오른쪽' }
+];
+
+const CHRISTMAS_TREE_PARTS = {
+  ornaments: {
+    red_ball:    { id: 'red_ball',    name: '빨간 방울',         icon: '🔴', reqPoints: 0,  desc: '반짝이는 루비빛 성탄 방울' },
+    gold_ball:   { id: 'gold_ball',   name: '황금 방울',         icon: '🟡', reqPoints: 0,  desc: '따스하게 빛나는 골드 방울' },
+    candy_cane:  { id: 'candy_cane',  name: '지팡이 사탕',       icon: '🍬', reqPoints: 1,  desc: '달콤한 빨간 줄무늬 지팡이 사탕' },
+    sock:        { id: 'sock',        name: '크리스마스 양말',   icon: '🧦', reqPoints: 2,  desc: '선물이 쏙 들어갈 포근한 털양말' },
+    gold_bell:   { id: 'gold_bell',   name: '황금 종',           icon: '🔔', reqPoints: 4,  desc: '기쁜 성탄을 알리는 황금 종소리' },
+    gingerbread: { id: 'gingerbread', name: '진저브레드 쿠키',   icon: '🍪', reqPoints: 8,  desc: '방긋 웃는 귀여운 쿠키 인형' },
+    mini_charles:{ id: 'mini_charles',name: '미니 찰스 인형',    icon: '🐑', reqPoints: 10, desc: '스페셜 한정판! 찰스 꼬마 양 인형' }
+  },
+  garlands: {
+    none:    { id: 'none',    name: '전구 없음',       icon: '🌲', reqPoints: 0, reqStage: 3, desc: '자연 그대로의 깔끔한 전나무' },
+    warm:    { id: 'warm',    name: '따뜻한 전구',     icon: '🟡', reqPoints: 0, reqStage: 3, desc: '포근한 웜화이트 요정 전구' },
+    rainbow: { id: 'rainbow', name: '알록달록 전구',   icon: '🌈', reqPoints: 3, reqStage: 3, desc: '화사한 무지개빛 파티 전구' },
+    ice:     { id: 'ice',     name: '아이스 눈꽃 전구', icon: '❄️', reqPoints: 8, reqStage: 3, desc: '영롱한 하늘빛 눈꽃 결정 전구' }
+  },
+  pots: {
+    wood:    { id: 'wood',    name: '원목 화분',           icon: '🪵', reqPoints: 0, reqStage: 1, desc: '따뜻한 핸드메이드 원목 화분' },
+    red_pot: { id: 'red_pot', name: '성탄 체크 화분',       icon: '🪴', reqPoints: 0, reqStage: 4, desc: '금빛 리본이 둘러진 빨간 성탄 화분' },
+    gifts:   { id: 'gifts',   name: '선물상자 더미 받침대', icon: '🎁', reqPoints: 6, reqStage: 4, desc: '트리 아래 가득 쌓인 형형색색 선물상자' }
+  },
+  toppers: {
+    star:   { id: 'star',   name: '베들레헴 황금 별', icon: '⭐', reqPoints: 0,  reqStage: 5, desc: '동방박사를 인도한 찬란한 황금 별' },
+    ribbon: { id: 'ribbon', name: '빨간 왕리본',     icon: '🎀', reqPoints: 6,  reqStage: 5, desc: '사랑스러운 성탄 벨벳 대왕 리본' },
+    cross:  { id: 'cross',  name: '빛나는 십자가',   icon: '✝️', reqPoints: 10, reqStage: 5, desc: '거룩한 은혜의 빛이 비추는 황금 십자가' },
+    angel:  { id: 'angel',  name: '아기 천사',       icon: '👼', reqPoints: 10, reqStage: 5, desc: '기쁜 성탄 찬송을 전하는 꼬마 천사' }
+  }
+};
+
+/**
+ * 개별 오너먼트 픽셀 생성 (중심 cx, cy 기준 0.5px 서브픽셀)
+ */
+function buildChristmasOrnamentPixels(type, cx, cy) {
+  const px = [];
+  const p = (dx, dy, c, w = 0.5, h = 0.5) => px.push([+(cx + dx).toFixed(2), +(cy + dy).toFixed(2), c, w, h]);
+
+  if (type === 'red_ball') {
+    p(-0.25, -1.25, '#fbbf24', 0.5, 0.4); // 골드 고리
+    p(-0.5, -0.85, '#991b1b', 1.0, 1.7);
+    p(-0.85, -0.5, '#dc2626', 1.7, 1.0);
+    p(-0.5, -0.5, '#ef4444', 1.0, 1.0);
+    p(-0.45, -0.45, '#fca5a5', 0.45, 0.45); // 하이라이트
+    p(-0.35, -0.35, '#ffffff', 0.25, 0.25);
+  } else if (type === 'gold_ball') {
+    p(-0.25, -1.25, '#fef08a', 0.5, 0.4);
+    p(-0.5, -0.85, '#b45309', 1.0, 1.7);
+    p(-0.85, -0.5, '#eab308', 1.7, 1.0);
+    p(-0.5, -0.5, '#facc15', 1.0, 1.0);
+    p(-0.45, -0.45, '#fef9c3', 0.45, 0.45);
+    p(-0.35, -0.35, '#ffffff', 0.25, 0.25);
+  } else if (type === 'candy_cane') {
+    // 굽어진 지팡이 사탕
+    p(-0.7, -0.9, '#ef4444', 0.5, 0.5);
+    p(-0.2, -1.2, '#ffffff', 0.6, 0.5);
+    p(0.35, -0.9, '#ef4444', 0.5, 0.5);
+    p(0.35, -0.4, '#ffffff', 0.5, 0.5);
+    p(0.35, 0.1,  '#ef4444', 0.5, 0.5);
+    p(0.35, 0.6,  '#ffffff', 0.5, 0.5);
+    p(0.35, 1.05, '#ef4444', 0.5, 0.45);
+    p(-0.7, -0.4, '#ffffff', 0.45, 0.45);
+  } else if (type === 'sock') {
+    // 포근한 빨간 크리스마스 양말
+    p(-0.5, -1.1, '#ffffff', 1.2, 0.55); // 흰 털 커프
+    p(-0.5, -0.55, '#dc2626', 1.1, 1.15); // 발목
+    p(-0.95, 0.35, '#ef4444', 1.55, 0.85); // 발끝
+    p(-0.95, 0.45, '#f8fafc', 0.5, 0.65); // 발끝 흰 포인트
+    p(0.15, 0.45, '#991b1b', 0.45, 0.65); // 뒤꿈치 음영
+    p(-0.1, -0.25, '#facc15', 0.35, 0.35); // 금색 점 장식
+  } else if (type === 'gold_bell') {
+    // 황금 성탄 종 + 빨간 리본
+    p(-0.7, -1.15, '#dc2626', 0.55, 0.45);
+    p(0.15, -1.15, '#dc2626', 0.55, 0.45);
+    p(-0.2, -1.05, '#ef4444', 0.4, 0.4);
+    p(-0.45, -0.65, '#f59e0b', 0.9, 0.5);
+    p(-0.75, -0.15, '#facc15', 1.5, 0.7);
+    p(-0.95, 0.45, '#eab308', 1.9, 0.45);
+    p(-0.35, -0.35, '#fef9c3', 0.4, 0.6); // 빛반사
+    p(-0.25, 0.85, '#b45309', 0.5, 0.45); // 종추
+  } else if (type === 'gingerbread') {
+    // 웃는 진저브레드 쿠키
+    p(-0.45, -1.15, '#b45309', 0.9, 0.85); // 머리
+    p(-0.3, -0.9, '#ffffff', 0.2, 0.2); // 왼쪽 눈
+    p(0.1, -0.9, '#ffffff', 0.2, 0.2); // 오른쪽 눈
+    p(-0.2, -0.55, '#fecaca', 0.4, 0.18); // 미소
+    p(-0.95, -0.25, '#d97706', 1.9, 0.5); // 팔
+    p(-0.5, -0.25, '#b45309', 1.0, 0.95); // 몸통
+    p(-0.6, 0.65, '#92400e', 0.45, 0.55); // 왼다리
+    p(0.15, 0.65, '#92400e', 0.45, 0.55); // 오른다리
+    p(-0.15, -0.05, '#ef4444', 0.3, 0.3); // 빨간 단추
+    p(-0.15, 0.35, '#22c55e', 0.3, 0.3); // 초록 단추
+  } else if (type === 'mini_charles') {
+    // 🐑 스페셜 미니 찰스 꼬마 양 인형!
+    p(-0.85, -0.75, '#f8fafc', 1.7, 1.5); // 복슬 양털
+    p(-0.55, -1.1, '#ffffff', 1.1, 1.95);
+    p(-1.1, -0.4, '#e2e8f0', 0.35, 0.6); // 왼귀
+    p(0.75, -0.4, '#e2e8f0', 0.35, 0.6); // 오른귀
+    p(-0.5, -0.45, '#fde68a', 1.0, 0.85); // 얼굴
+    p(-0.32, -0.22, '#1e293b', 0.22, 0.28); // 왼눈
+    p(0.12, -0.22, '#1e293b', 0.22, 0.28); // 오른눈
+    p(-0.55, 0.42, '#dc2626', 1.1, 0.35); // 빨간 성탄 목도리
+    p(0.15, 0.65, '#ef4444', 0.35, 0.4); // 목도리 끝
+  }
+
+  return px;
+}
+
+/**
+ * 꼭대기 장식 픽셀 생성 (나무 꼭대기 apexY 기준)
+ */
+function buildChristmasTopperPixels(type, apexY) {
+  const px = [];
+  const cx = 12.0;
+  const p = (dx, dy, c, w = 0.5, h = 0.5) => px.push([+(cx + dx).toFixed(2), +(apexY + dy).toFixed(2), c, w, h]);
+
+  if (type === 'ribbon') {
+    // 빨간 벨벳 왕리본
+    p(-2.2, -1.6, '#b91c1c', 1.6, 1.3);
+    p(-1.9, -1.4, '#ef4444', 1.2, 0.9);
+    p(0.6, -1.6, '#b91c1c', 1.6, 1.3);
+    p(0.7, -1.4, '#ef4444', 1.2, 0.9);
+    p(-0.6, -1.3, '#dc2626', 1.2, 1.1);
+    p(-0.35, -1.1, '#fca5a5', 0.45, 0.4);
+    // 리본 꼬리
+    p(-1.5, -0.3, '#dc2626', 0.8, 1.1);
+    p(-1.8, 0.5, '#b91c1c', 0.7, 0.8);
+    p(0.7, -0.3, '#dc2626', 0.8, 1.1);
+    p(1.1, 0.5, '#b91c1c', 0.7, 0.8);
+  } else if (type === 'cross') {
+    // 빛나는 황금 십자가
+    p(-0.7, -3.1, '#fef08a', 1.4, 3.2); // 부드러운 후광
+    p(-1.8, -2.2, '#fef08a', 3.6, 1.1);
+    p(-0.45, -3.2, '#f59e0b', 0.9, 3.5); // 세로 기둥
+    p(-0.25, -3.0, '#fef9c3', 0.45, 3.1);
+    p(-1.6, -2.05, '#f59e0b', 3.2, 0.85); // 가로 기둥
+    p(-1.4, -1.85, '#ffffff', 2.8, 0.4);
+    p(-2.3, -2.6, '#fef08a', 0.45, 0.45); // 반짝이
+    p(1.85, -2.6, '#fef08a', 0.45, 0.45);
+    p(-1.6, -0.6, '#fef08a', 0.4, 0.4);
+    p(1.2, -0.6, '#fef08a', 0.4, 0.4);
+  } else if (type === 'angel') {
+    // 아기 천사 (황금 링 + 하얀 날개 + 크림 드레스)
+    p(-0.75, -3.35, '#facc15', 1.5, 0.35); // 천사 링
+    p(-0.5, -3.35, '#fef9c3', 1.0, 0.2);
+    // 하얀 날개
+    p(-2.1, -1.8, '#e0f2fe', 1.3, 1.2);
+    p(-1.8, -2.1, '#ffffff', 1.0, 1.1);
+    p(0.8, -1.8, '#e0f2fe', 1.3, 1.2);
+    p(0.8, -2.1, '#ffffff', 1.0, 1.1);
+    // 머리 & 얼굴
+    p(-0.65, -2.75, '#f59e0b', 1.3, 0.55); // 금발 머리
+    p(-0.55, -2.25, '#fde68a', 1.1, 0.85); // 얼굴
+    p(-0.35, -2.0, '#1e293b', 0.22, 0.24);
+    p(0.15, -2.0, '#1e293b', 0.22, 0.24);
+    // 하얀 천사 드레스
+    p(-0.85, -1.35, '#ffffff', 1.7, 1.35);
+    p(-1.05, -0.5, '#e0f2fe', 2.1, 0.65);
+    p(-0.35, -1.1, '#facc15', 0.7, 0.25); // 금색 띠
+  } else {
+    // 기본: 베들레헴 황금 별 (star)
+    p(-0.35, -3.2, '#f59e0b', 0.7, 0.9);
+    p(-0.7, -2.4, '#facc15', 1.4, 1.6);
+    p(-2.0, -1.85, '#f59e0b', 4.0, 0.75);
+    p(-1.4, -1.45, '#facc15', 2.8, 0.75);
+    p(-1.35, -0.75, '#eab308', 0.95, 0.9);
+    p(0.4, -0.75, '#eab308', 0.95, 0.9);
+    p(-0.45, -2.1, '#fef9c3', 0.9, 1.1);
+    p(-0.2, -1.85, '#ffffff', 0.45, 0.55);
+    // 별빛 반짝이
+    p(-2.5, -2.6, '#fef08a', 0.45, 0.45);
+    p(2.05, -2.6, '#fef08a', 0.45, 0.45);
+    p(-0.2, -3.75, '#fef9c3', 0.45, 0.45);
+  }
+  return px;
+}
+
+/**
+ * 유저의 트리 설정(treeConfig)으로 찰스 등 뒤 커스텀 크리스마스 트리 픽셀 배열 동적 생성
+ */
+function buildCustomChristmasTreePixels(treeConfig) {
+  const cfg = treeConfig || {};
+  const stage = Math.max(1, Math.min(5, parseInt(cfg.stage || 1, 10)));
+  const topper = cfg.topper || 'star';
+  const garland = cfg.garland !== undefined ? cfg.garland : (stage >= 3 ? 'warm' : 'none');
+  const pot = cfg.pot || 'wood';
+  const slots = Array.isArray(cfg.slots) ? cfg.slots : [];
+
+  const px = [];
+  const rect = (x, y, c, w = 0.5, h = 0.5) => px.push([+x.toFixed(2), +y.toFixed(2), c, +w.toFixed(2), +h.toFixed(2)]);
+
+  // 1) 5단계 전용 은은한 별빛 후광 & 눈꽃 스파클 (배경 레이어)
+  if (stage >= 5) {
+    const sparkles = [
+      [-1.8, 2.0, '#fef08a', 0.5], [25.2, 2.5, '#fef08a', 0.5],
+      [2.0, -3.5, '#fef9c3', 0.5], [21.5, -3.0, '#fef9c3', 0.5],
+      [-2.0, 9.5, '#bae6fd', 0.45], [25.5, 9.0, '#bae6fd', 0.45],
+      [5.5, -5.2, '#fde047', 0.5], [18.0, -5.0, '#fde047', 0.5],
+      [-1.0, 14.0, '#fef08a', 0.45], [24.6, 13.8, '#fef08a', 0.45]
+    ];
+    sparkles.forEach(s => rect(s[0], s[1], s[2], s[3], s[3]));
+  }
+
+  // 2) 줄기(Trunk) & 받침대/화분(Pot)
+  const trunkW = stage === 1 ? 2.0 : (stage <= 3 ? 2.8 : 3.6);
+  rect(12.0 - trunkW / 2, 16.0, '#5c2d0c', trunkW, 2.5);
+  rect(12.0 - trunkW / 2 + 0.5, 16.0, '#78350f', trunkW - 1.0, 2.4);
+
+  const effectivePot = stage >= 4 ? pot : 'wood';
+  if (effectivePot === 'gifts') {
+    // 🎁 선물상자 더미 받침대 (찰스 양옆 발밑까지 풍성하게!)
+    // 왼쪽 선물 (빨강+골드)
+    rect(2.5, 16.2, '#b91c1c', 3.6, 2.8);
+    rect(2.8, 16.5, '#ef4444', 3.0, 2.2);
+    rect(4.0, 16.2, '#facc15', 0.6, 2.8);
+    rect(2.5, 17.3, '#facc15', 3.6, 0.5);
+    rect(3.5, 15.7, '#fde047', 1.6, 0.5);
+    // 중앙 선물 (에메랄드+크림)
+    rect(8.5, 16.8, '#047857', 7.0, 2.4);
+    rect(8.8, 17.1, '#10b981', 6.4, 1.8);
+    rect(11.6, 16.8, '#fef3c7', 0.8, 2.4);
+    rect(8.5, 17.8, '#fef3c7', 7.0, 0.45);
+    // 오른쪽 선물 (로열블루+실버)
+    rect(17.8, 16.0, '#1d4ed8', 3.8, 3.0);
+    rect(18.1, 16.3, '#3b82f6', 3.2, 2.4);
+    rect(19.4, 16.0, '#e0f2fe', 0.6, 3.0);
+    rect(17.8, 17.2, '#e0f2fe', 3.8, 0.5);
+    rect(18.9, 15.5, '#ffffff', 1.6, 0.5);
+  } else if (effectivePot === 'red_pot') {
+    // 🪴 성탄 체크 빨간 화분
+    rect(8.0, 17.0, '#991b1b', 8.0, 0.8);
+    rect(8.6, 17.8, '#dc2626', 6.8, 1.7);
+    rect(9.0, 18.0, '#ef4444', 6.0, 1.2);
+    rect(8.6, 18.2, '#facc15', 6.8, 0.45); // 금빛 띠
+    rect(11.4, 17.8, '#fef08a', 1.2, 1.4);
+  } else {
+    // 🪵 기본 원목 화분
+    const potW = stage === 1 ? 5.6 : 7.0;
+    rect(12.0 - potW / 2 - 0.4, 17.2, '#78350f', potW + 0.8, 0.7);
+    rect(12.0 - potW / 2, 17.9, '#92400e', potW, 1.6);
+    rect(12.0 - potW / 2 + 0.5, 18.1, '#b45309', potW - 1.0, 1.1);
+    rect(12.0 - potW / 2, 18.6, '#451a03', potW, 0.35);
+  }
+
+  // 3) 단계별 전나무 나뭇잎 티어 (Scalloped Pine Boughs)
+  // 각 tier: { yTop, yBot, wTop, wBot, snow }
+  let tiers = [];
+  let apexY = 1.5;
+
+  if (stage === 1) {
+    apexY = 1.8;
+    tiers = [
+      { yTop: 1.8, yBot: 8.0,  wTop: 0.6, wBot: 4.5, snow: true },
+      { yTop: 6.5, yBot: 16.5, wTop: 2.2, wBot: 5.2, snow: false }
+    ];
+  } else if (stage === 2) {
+    apexY = -0.5;
+    tiers = [
+      { yTop: -0.5, yBot: 5.5,  wTop: 0.6, wBot: 5.4, snow: true },
+      { yTop: 4.0,  yBot: 10.5, wTop: 2.8, wBot: 7.4, snow: true },
+      { yTop: 8.8,  yBot: 16.5, wTop: 4.2, wBot: 8.4, snow: false }
+    ];
+  } else if (stage === 3) {
+    apexY = -2.0;
+    tiers = [
+      { yTop: -2.0, yBot: 4.2,  wTop: 0.6, wBot: 5.6, snow: true },
+      { yTop: 2.8,  yBot: 9.2,  wTop: 2.8, wBot: 8.8, snow: true },
+      { yTop: 7.5,  yBot: 13.5, wTop: 5.0, wBot: 9.8, snow: true },
+      { yTop: 11.8, yBot: 16.8, wTop: 6.5, wBot: 10.2, snow: false }
+    ];
+  } else if (stage === 4) {
+    apexY = -3.2;
+    tiers = [
+      { yTop: -3.2, yBot: 3.2,  wTop: 0.6, wBot: 5.8, snow: true },
+      { yTop: 1.8,  yBot: 8.0,  wTop: 2.8, wBot: 9.0, snow: true },
+      { yTop: 6.5,  yBot: 12.2, wTop: 5.2, wBot: 10.8, snow: true },
+      { yTop: 10.5, yBot: 16.8, wTop: 7.0, wBot: 11.8, snow: true }
+    ];
+  } else {
+    // 5단계: 영광의 별빛 대형 트리!
+    apexY = -4.5;
+    tiers = [
+      { yTop: -4.5, yBot: 2.2,  wTop: 0.6, wBot: 5.8, snow: true },
+      { yTop: 0.8,  yBot: 6.8,  wTop: 2.6, wBot: 8.8, snow: true },
+      { yTop: 5.2,  yBot: 10.8, wTop: 5.0, wBot: 10.8, snow: true },
+      { yTop: 9.2,  yBot: 14.2, wTop: 7.0, wBot: 12.4, snow: true },
+      { yTop: 12.6, yBot: 17.0, wTop: 8.8, wBot: 13.6, snow: true }
+    ];
+  }
+
+  // 각 티어를 0.5px 수평 슬라이스로 렌더링 (풍성한 명암 & 솔잎 질감 + 눈꽃 끝단)
+  tiers.forEach((t, tIdx) => {
+    const steps = Math.max(2, Math.round((t.yBot - t.yTop) / 0.5));
+    for (let s = 0; s <= steps; s++) {
+      const ratio = s / steps;
+      const y = t.yTop + s * 0.5;
+      // 약간의 곡선감으로 자연스러운 전나무 가지 실루엣
+      const hw = t.wTop + (t.wBot - t.wTop) * Math.pow(ratio, 0.92);
+      const xL = 12.0 - hw;
+      const totalW = hw * 2;
+
+      // 1) 외곽 깊은 숲색 그림자 베이스
+      rect(xL, y, '#064e3b', totalW, 0.55);
+
+      // 2) 메인 풍성한 전나무 그린
+      if (totalW > 1.2) {
+        rect(xL + 0.5, y, '#047857', totalW - 1.0, 0.52);
+      }
+
+      // 3) 왼쪽·중앙 화사한 솔잎 하이라이트
+      if (totalW > 2.4 && ratio < 0.85) {
+        const hiW = Math.max(0.8, (totalW - 2.2) * 0.55);
+        rect(xL + 0.9, y, '#10b981', hiW, 0.5);
+      }
+      if (totalW > 4.0 && ratio > 0.25 && ratio < 0.72) {
+        rect(xL + 1.4, y, '#34d399', Math.min(1.6, totalW * 0.16), 0.5);
+      }
+
+      // 4) 티어 아랫단 솔잎 굴곡 + 소복한 눈꽃 엣지
+      if (s === steps) {
+        // 아랫단 어두운 음영 엣지
+        for (let gx = xL + 0.5; gx < xL + totalW - 1.0; gx += 2.0) {
+          rect(gx, y + 0.35, '#064e3b', 1.1, 0.45);
+        }
+        if (t.snow) {
+          // 가지 양 끝 소복한 눈송이 포인트
+          rect(xL - 0.1, y - 0.25, '#e0f2fe', 1.2, 0.5);
+          rect(xL + 0.2, y - 0.4, '#ffffff', 0.7, 0.35);
+          rect(xL + totalW - 1.1, y - 0.25, '#e0f2fe', 1.2, 0.5);
+          rect(xL + totalW - 0.9, y - 0.4, '#ffffff', 0.7, 0.35);
+        }
+      }
+    }
+  });
+
+  // 4) 전구 가랜드 (3단계 이상 & garland !== 'none')
+  if (stage >= 3 && garland && garland !== 'none') {
+    const paletteMap = {
+      warm:    ['#fef08a', '#facc15', '#ffffff', '#fde047'],
+      rainbow: ['#ef4444', '#facc15', '#38bdf8', '#f472b6', '#4ade80'],
+      ice:     ['#e0f2fe', '#38bdf8', '#ffffff', '#7dd3fc']
+    };
+    const colors = paletteMap[garland] || paletteMap.warm;
+    const wireColor = garland === 'ice' ? '#0ea5e9' : '#064e3b';
+    let colorIdx = 0;
+
+    tiers.forEach((t, tIdx) => {
+      if (tIdx === 0 && stage < 4) return;
+      const bandY = t.yTop + (t.yBot - t.yTop) * 0.62;
+      const hw = t.wTop + (t.wBot - t.wTop) * 0.62;
+      const count = Math.max(3, Math.floor((hw * 2) / 2.2));
+      for (let i = 0; i <= count; i++) {
+        const frac = i / count;
+        const bx = 12.0 - hw + 0.8 + frac * (hw * 2 - 1.6);
+        const sag = Math.sin(frac * Math.PI) * 0.9; // 자연스러운 처짐 곡선
+        const by = bandY + sag;
+        // 전선 도트
+        rect(bx - 0.3, by - 0.15, wireColor, 0.6, 0.25);
+        // 빛나는 전구
+        const c = colors[colorIdx % colors.length];
+        colorIdx++;
+        rect(bx - 0.25, by - 0.25, c, 0.6, 0.6);
+        if (garland === 'warm' || garland === 'ice') {
+          rect(bx - 0.1, by - 0.1, '#ffffff', 0.25, 0.25);
+        }
+      }
+    });
+  }
+
+  // 5) 오너먼트 8슬롯 렌더링 (현재 단계에서 해금된 슬롯만!)
+  CHRISTMAS_TREE_SLOTS.forEach(slotMeta => {
+    if (stage < slotMeta.minStage) return;
+    const ornId = slots[slotMeta.index];
+    if (ornId && CHRISTMAS_TREE_PARTS.ornaments[ornId]) {
+      const ornPixels = buildChristmasOrnamentPixels(ornId, slotMeta.x, slotMeta.y);
+      for (let i = 0; i < ornPixels.length; i++) {
+        px.push(ornPixels[i]);
+      }
+    }
+  });
+
+  // 6) 꼭대기 장식 (5단계 풀 해금! 1~4단계는 아기 새싹 끝점 또는 작은 금별 포인트)
+  if (stage >= 5) {
+    const topperPixels = buildChristmasTopperPixels(topper, apexY);
+    for (let i = 0; i < topperPixels.length; i++) {
+      px.push(topperPixels[i]);
+    }
+  } else if (stage >= 2) {
+    // 성장 중인 트리의 작은 새싹 별빛 포인트
+    rect(11.75, apexY - 0.7, '#fde047', 0.5, 0.5);
+  }
+
+  return px;
+}
+
+/**
+ * 단독 커스텀 크리스마스 트리 SVG 렌더러 (이벤트 페이지 트리 전용 뷰 & 옷장 아이콘 공용)
+ */
+function renderCustomChristmasTreeSvg(treeConfig, scale = 9, options = {}) {
+  const cfg = treeConfig || { stage: 1, topper: 'star', garland: 'warm', pot: 'wood', slots: [] };
+  const stage = Math.max(1, Math.min(5, parseInt(cfg.stage || 1, 10)));
+  const pixels = buildCustomChristmasTreePixels(cfg);
+  const rects = renderPixelArrayGeneric(pixels, scale);
+
+  const minX = -2.5 * scale;
+  const minY = -8.5 * scale;
+  const width = 29 * scale;
+  const height = 29.5 * scale;
+
+  const glowDef = stage >= 5 ? `
+    <defs>
+      <filter id="xmas-star-glow" x="-20%" y="-20%" width="140%" height="140%">
+        <feGaussianBlur stdDeviation="${(scale * 0.14).toFixed(2)}" result="blur" />
+        <feMerge>
+          <feMergeNode in="blur" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+    </defs>
+  ` : '';
+
+  const extraClass = options.className || 'charles-svg';
+  const maxWidth = options.maxWidth || '220px';
+
+  return `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX} ${minY} ${width} ${height}"
+         class="${extraClass}"
+         style="image-rendering: pixelated; shape-rendering: crispEdges; width: 100%; height: auto; max-width: ${maxWidth}; display: block; margin: 0 auto;">
+      ${glowDef}
+      <g class="layer-custom-tree"${stage >= 5 ? ' filter="url(#xmas-star-glow)"' : ''}>${rects}</g>
+    </svg>
+  `;
+}
+
+/**
+ * 개별 파츠(오너먼트/꼭대기) 미니 SVG 아이콘 생성 (이벤트 팔레트 카드용)
+ */
+function getChristmasPartIconSvg(category, partId) {
+  if (category === 'ornament') {
+    const pxs = buildChristmasOrnamentPixels(partId, 0, 0);
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.6 -1.6 3.2 3.2" class="pixel-item-svg" shape-rendering="crispEdges">${renderPixelArrayGeneric(pxs, 1)}</svg>`;
+  } else if (category === 'topper') {
+    const pxs = buildChristmasTopperPixels(partId, 1.5);
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="9.2 -2.6 5.6 5.2" class="pixel-item-svg" shape-rendering="crispEdges">${renderPixelArrayGeneric(pxs, 1)}</svg>`;
+  }
+  return '';
+}
+
 /**
  * 아이템별 상점/옷장 전용 고화질 픽셀 SVG 아이콘 생성
  */
 function getAccessoryIconSvg(itemId) {
-  if (itemId === 'head_straw_hat') {
+  if (itemId === 'back_my_christmas_tree') {
+    const cfg = (typeof TalentService !== 'undefined' && TalentService.getChristmasTreeConfig)
+      ? TalentService.getChristmasTreeConfig()
+      : { stage: 5, topper: 'star', garland: 'warm', pot: 'gifts', slots: ['red_ball', 'gold_ball', 'candy_cane', 'sock', 'gold_bell', 'gingerbread', 'red_ball', 'mini_charles'] };
+    const pxs = buildCustomChristmasTreePixels(cfg);
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2.5 -8.5 29 29.5" class="pixel-item-svg" shape-rendering="crispEdges">${renderPixelArrayGeneric(pxs, 1)}</svg>`;
+  } else if (itemId === 'head_straw_hat') {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="4.5 1.5 15 5" class="pixel-item-svg" shape-rendering="crispEdges">${renderAccessoryStrawHat(1)}</svg>`;
   } else if (itemId === 'head_glasses') {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="5.5 8.5 11 4" class="pixel-item-svg" shape-rendering="crispEdges">${renderAccessoryGlasses(1)}</svg>`;
@@ -2218,23 +2684,39 @@ function renderPixelArrayGeneric(pixels, scale) {
  * (배너 착용 시 상단 공간을 자동으로 확장하여 높은 배너를 완벽하게 포용)
  */
 function renderSimplePixelGrid(stageOrRows, scale = 9, animClass = 'charles-static', equipped = {}) {
-  // 캔버스 크기: 24x24 (배너 착용 여부에 따라 상단 여백 동적 확장)
+  // 캔버스 크기: 24x24 (배너 / 커스텀 트리 착용 여부에 따라 여백 동적 확장)
   const hasBanner = !!(equipped && (equipped.banner || (equipped.hold && String(equipped.hold).startsWith('banner_'))));
   const bannerId = hasBanner ? (equipped.banner || equipped.hold) : null;
   const hasChurchBg = !!(equipped && ((equipped.back && String(equipped.back).startsWith('church_seowonkyung_')) || (equipped.grass && String(equipped.grass).startsWith('church_seowonkyung_')) || (equipped.side && String(equipped.side).includes('church_'))));
   const hasLeftFullChurch = !!(equipped && equipped.side && (equipped.side === 'side_church_full_left' || equipped.side === 'side_church_glow_full_left'));
+  const hasChristmasTree = !!(equipped && (equipped.back === 'back_my_christmas_tree' || equipped.grass === 'back_my_christmas_tree'));
+
+  let resolvedTreeConfig = null;
+  if (hasChristmasTree) {
+    if (equipped._treeConfig && typeof equipped._treeConfig === 'object') {
+      resolvedTreeConfig = equipped._treeConfig;
+    } else if (typeof TalentService !== 'undefined' && TalentService.getChristmasTreeConfig) {
+      resolvedTreeConfig = TalentService.getChristmasTreeConfig();
+    } else {
+      resolvedTreeConfig = { stage: 1, topper: 'star', garland: 'none', pot: 'wood', slots: [] };
+    }
+  }
+  const treeStage = resolvedTreeConfig ? Math.max(1, Math.min(5, parseInt(resolvedTreeConfig.stage || 1, 10))) : 0;
 
   const canvasWidth = 24;
   const canvasHeight = 24;
-  const leftPaddingGrid = hasLeftFullChurch ? 10.0 : 0;
-  const svgWidth = Math.round((canvasWidth + leftPaddingGrid) * scale);
+  const leftPaddingGrid = hasLeftFullChurch ? 10.0 : (hasChristmasTree ? 2.5 : 0);
+  const rightPaddingGrid = hasChristmasTree ? 2.5 : 0;
+  const svgWidth = Math.round((canvasWidth + leftPaddingGrid + rightPaddingGrid) * scale);
   const svgHeight = canvasHeight * scale;
   const viewBoxMinX = Math.round(-leftPaddingGrid * scale);
 
-  // 머리 위 배너, 모자, 왕관, 서원경교회 종탑 십자가가 위쪽으로 잘리지 않도록 넉넉한 상단 헤드룸 동적 확보
+  // 머리 위 배너, 모자, 왕관, 서원경교회 종탑 십자가, 대형 크리스마스 트리 꼭대기 별이 잘리지 않도록 상단 헤드룸 동적 확보
   let topPaddingGrid = 3.5; // 기본 상단 여백 (모자, 왕관 y:0, 귀도리 등 상단 천장 닿음 방지)
   if (hasBanner) {
     topPaddingGrid = 8.5; // 배너 착용 시 상단 여백 대폭 확장 (배너가 -6.0에 위치하므로 2.5 그리드 완전 여유)
+  } else if (hasChristmasTree) {
+    topPaddingGrid = treeStage >= 5 ? 8.5 : (treeStage >= 4 ? 6.0 : 4.5); // 대형 트리 꼭대기 장식 상단 여유 확보
   } else if (hasChurchBg) {
     topPaddingGrid = 5.5; // 서원경교회 3D 조감도 종탑 십자가(y:-4.5) 상단 여유 확보
   } else if (equipped && (equipped.back === 'back_melody_aura' || equipped.grass === 'back_melody_aura' || equipped.back === 'back_snow_fall' || equipped.grass === 'back_snow_fall')) {
@@ -2244,15 +2726,18 @@ function renderSimplePixelGrid(stageOrRows, scale = 9, animClass = 'charles-stat
   const viewBoxMinY = Math.round(-topPaddingGrid * scale);
   const viewBoxHeight = Math.round((canvasHeight + topPaddingGrid + bottomPaddingGrid) * scale);
 
-  // Layer 1: Back / Floor 악세사리 (배경 오라/눈꽃 + 바닥 잔디/낙엽/눈밭 독립 동시 렌더링 지원)
+  // Layer 1: Back / Floor 악세사리 (배경 오라/눈꽃/커스텀 트리 + 바닥 잔디/낙엽/눈밭 독립 동시 렌더링 지원)
   let backRects = '';
   let grassRects = '';
   const isSnowFall = !!(equipped && (equipped.back === 'back_snow_fall' || equipped.grass === 'back_snow_fall'));
+  const isTreeGlow = hasChristmasTree && treeStage >= 5;
   if (equipped) {
     const backId = equipped.back;
     const grassId = equipped.grass;
 
-    if (backId && backId !== grassId) {
+    if (hasChristmasTree && typeof buildCustomChristmasTreePixels === 'function') {
+      backRects += renderPixelArrayGeneric(buildCustomChristmasTreePixels(resolvedTreeConfig), scale);
+    } else if (backId && backId !== grassId) {
       if (backId === 'back_maple_carpet') backRects += renderAutumnAccessory('back_maple_carpet', scale);
       else if (backId === 'back_daisy_field') backRects += renderAccessoryDaisyField(scale);
       else if (typeof getAnyItemPixels === 'function' && getAnyItemPixels(backId)) {
@@ -2260,12 +2745,18 @@ function renderSimplePixelGrid(stageOrRows, scale = 9, animClass = 'charles-stat
       }
     }
 
-    if (grassId === 'back_maple_carpet' || (!grassId && !backId && equipped.back_maple_carpet)) {
+    if (grassId && grassId !== 'back_my_christmas_tree') {
+      if (grassId === 'back_maple_carpet') {
+        grassRects += renderAutumnAccessory('back_maple_carpet', scale);
+      } else if (grassId === 'back_daisy_field') {
+        grassRects += renderAccessoryDaisyField(scale);
+      } else if (typeof getAnyItemPixels === 'function' && getAnyItemPixels(grassId)) {
+        grassRects += renderPixelArrayGeneric(getAnyItemPixels(grassId), scale);
+      }
+    } else if (!grassId && !backId && equipped.back_maple_carpet) {
       grassRects += renderAutumnAccessory('back_maple_carpet', scale);
-    } else if (grassId === 'back_daisy_field' || (!grassId && !backId && equipped.back_daisy_field)) {
+    } else if (!grassId && !backId && equipped.back_daisy_field) {
       grassRects += renderAccessoryDaisyField(scale);
-    } else if (grassId && typeof getAnyItemPixels === 'function' && getAnyItemPixels(grassId)) {
-      grassRects += renderPixelArrayGeneric(getAnyItemPixels(grassId), scale);
     }
   }
 
@@ -2348,10 +2839,10 @@ function renderSimplePixelGrid(stageOrRows, scale = 9, animClass = 'charles-stat
     bannerRects += renderAccessoryHeaderBanner(bannerId, scale);
   }
 
-  const snowFilterDefs = isSnowFall ? `
+  const backFilterDefs = (isSnowFall || isTreeGlow) ? `
     <defs>
       <filter id="snow-soft-glow" x="-20%" y="-20%" width="140%" height="140%">
-        <feGaussianBlur stdDeviation="${(scale * 0.14).toFixed(2)}" result="blur" />
+        <feGaussianBlur stdDeviation="${(scale * (isTreeGlow ? 0.11 : 0.14)).toFixed(2)}" result="blur" />
         <feMerge>
           <feMergeNode in="blur" />
           <feMergeNode in="SourceGraphic" />
@@ -2360,12 +2851,14 @@ function renderSimplePixelGrid(stageOrRows, scale = 9, animClass = 'charles-stat
     </defs>
   ` : '';
 
+  const svgMaxWidth = hasLeftFullChurch ? '220px' : (hasChristmasTree ? '185px' : '150px');
+
   return `
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBoxMinX} ${viewBoxMinY} ${svgWidth} ${viewBoxHeight}" 
-         class="charles-svg ${animClass} ${hasBanner ? 'has-charles-banner' : ''}" 
-         style="image-rendering: pixelated; shape-rendering: crispEdges; width: 100%; height: auto; max-width: ${hasLeftFullChurch ? '220px' : '150px'}; display: block; margin: 0 auto;">
-      ${snowFilterDefs}
-      <g class="layer-back"${isSnowFall ? ' filter="url(#snow-soft-glow)"' : ''}>${backRects}</g>
+         class="charles-svg ${animClass} ${hasBanner ? 'has-charles-banner' : ''} ${hasChristmasTree ? 'has-charles-christmas-tree' : ''}" 
+         style="image-rendering: pixelated; shape-rendering: crispEdges; width: 100%; height: auto; max-width: ${svgMaxWidth}; display: block; margin: 0 auto;">
+      ${backFilterDefs}
+      <g class="layer-back"${(isSnowFall || isTreeGlow) ? ' filter="url(#snow-soft-glow)"' : ''}>${backRects}</g>
       <g class="layer-grass">${grassRects}</g>
       <g class="layer-body">${bodyRects}</g>
       <g class="layer-side">${sideRects}</g>
@@ -2401,5 +2894,5 @@ function getCharlesVisual(stage = 1, scale = 9, equipped = null) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { CHARLES_STAGES, CHARLES_NEW_STAGES, AUTUMN_ITEM_PIXELS, PRAISE_MUSIC_ITEM_PIXELS, PRAISE_BANNER_THEMES, renderAccessoryHeaderBanner, getCharlesVisual, renderSimplePixelGrid, getAccessoryIconSvg, getAnyItemPixels };
+  module.exports = { CHARLES_STAGES, CHARLES_NEW_STAGES, AUTUMN_ITEM_PIXELS, PRAISE_MUSIC_ITEM_PIXELS, PRAISE_BANNER_THEMES, CHRISTMAS_TREE_SLOTS, CHRISTMAS_TREE_PARTS, buildCustomChristmasTreePixels, renderCustomChristmasTreeSvg, getChristmasPartIconSvg, renderAccessoryHeaderBanner, getCharlesVisual, renderSimplePixelGrid, getAccessoryIconSvg, getAnyItemPixels };
 }

@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Charles - 나만의 크리스마스 트리 키우기</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=9.2">
+  <link rel="alternate icon" type="image/png" href="favicon-32x32.png?v=9.2">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=9.2">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+
+  <!-- 스타일시트 -->
+  <link rel="stylesheet" href="css/pixel-theme.css?v=12.8">
+  <link rel="stylesheet" href="css/christmas-event.css?v=1.0">
+</head>
+<body>
+
+  <!-- 은은히 내리는 겨울 눈송이 레이어 -->
+  <div class="xmas-snow-layer" id="xmas-snow-layer" aria-hidden="true"></div>
+
+  <!-- 모바일 쉘 컨테이너 -->
+  <div class="xmas-wrapper">
+
+    <!-- 🧪 관리자 전용 테스트 도구 바 (?admin=true 시에만 노출) -->
+    <div id="admin-test-bar" class="admin-test-bar" style="display: none;">
+      <div class="admin-test-header">
+        <div class="admin-test-title">
+          <span>🧪</span>
+          <span>관리자 테스트 & 시뮬레이터</span>
+        </div>
+        <a href="admin.html" class="btn-test-action" style="text-decoration: none;">⬅ 관리자 콘솔</a>
+      </div>
+      <div class="admin-test-row">
+        <select id="admin-user-select" class="btn-test-action" style="flex: 1; min-width: 140px;" title="테스트할 성도 계정 선택"></select>
+        <button type="button" class="btn-test-action" onclick="ChristmasEventApp.adminAddSimChapters(5)">📖 +5장</button>
+        <button type="button" class="btn-test-action" onclick="ChristmasEventApp.adminAddSimPoints(2)">🌿 +2P</button>
+        <button type="button" class="btn-test-action gold" onclick="ChristmasEventApp.adminMaxPreview()">✨ 5단계 풀해금</button>
+        <button type="button" class="btn-test-action danger" onclick="ChristmasEventApp.adminResetTree()">🔄 초기화</button>
+      </div>
+      <div id="admin-sim-status" class="admin-sim-status">실제 데이터 기준 (시뮬레이션 보너스 없음)</div>
+    </div>
+
+    <!-- 상단 네비게이션 헤더 -->
+    <header class="xmas-header">
+      <a href="index.html" class="btn-header-back">
+        ⬅ 메인 앱 (홈)
+      </a>
+      <div id="xmas-session-chip" class="xmas-session-chip">
+        <span>🎄</span>
+        <span><strong>성도님</strong>의 트리</span>
+      </div>
+    </header>
+
+    <!-- 이벤트 타이틀 히어로 -->
+    <section class="xmas-hero">
+      <div class="xmas-badge">✨ 2026.12.01 ~ 12.31 성탄 특별 이벤트</div>
+      <h1>나만의 크리스마스 트리 키우기</h1>
+      <p>
+        말씀 통독으로 아기 전나무를 5단계 별빛 트리로 키우고,<br>
+        양떼목장 친구 응원으로 오너먼트를 모아 찰스 등 뒤에 장착해 보세요!
+      </p>
+    </section>
+
+    <!-- 이벤트 요약 대시보드 칩 -->
+    <section class="xmas-summary-bar">
+      <div class="summary-chip">
+        <div class="summary-chip-label">📖 12월 통독</div>
+        <div class="summary-chip-value" id="stat-event-chapters">0장</div>
+      </div>
+      <div class="summary-chip">
+        <div class="summary-chip-label">🌲 트리 단계</div>
+        <div class="summary-chip-value gold" id="stat-tree-stage">Lv.1</div>
+      </div>
+      <div class="summary-chip">
+        <div class="summary-chip-label">🎁 장식 포인트</div>
+        <div class="summary-chip-value green" id="stat-deco-points">0P</div>
+      </div>
+    </section>
+
+    <!-- ==================== 1. 미심기 상태: 첫 나무 심기 환영 카드 ==================== -->
+    <section id="section-plant-welcome" class="plant-welcome-card" style="display: none;">
+      <div class="plant-stage-glow"></div>
+      <div id="plant-preview-slot" class="plant-preview-slot"></div>
+      <h2>아기 전나무가 기다리고 있어요!</h2>
+      <p>
+        지금 나만의 크리스마스 나무를 심으면<br>
+        <strong>1단계 아기 트리부터 즉시 찰스 등 뒤에 장착</strong>할 수 있어요! 🌱✨
+      </p>
+      <button type="button" class="btn-xmas-primary" onclick="ChristmasEventApp.plantMyTree()">
+        🌱 나만의 크리스마스 나무 심기
+      </button>
+    </section>
+
+    <!-- ==================== 2. 메인 트리 키우기 & 꾸미기 스튜디오 ==================== -->
+    <main id="section-tree-studio" style="display: none;">
+
+      <!-- 라이브 트리 & 찰스 피팅 스테이지 -->
+      <section class="tree-stage-box">
+        <div class="stage-top-controls">
+          <div class="view-mode-toggle">
+            <button type="button" id="btn-view-charles" class="view-toggle-btn active" onclick="ChristmasEventApp.setViewMode('with_charles')">
+              🐑 찰스와 함께
+            </button>
+            <button type="button" id="btn-view-tree" class="view-toggle-btn" onclick="ChristmasEventApp.setViewMode('tree_only')">
+              🎄 트리만 크게
+            </button>
+          </div>
+          <div id="stage-level-pill" class="stage-level-pill">Lv.1 아기 전나무</div>
+        </div>
+
+        <!-- 스테이지 캔버스 + 인터랙티브 오너먼트 슬롯 오버레이 -->
+        <div class="tree-stage-viewport">
+          <div class="stage-starlight-bg"></div>
+          <div class="tree-stage-svg-wrap">
+            <div id="tree-stage-canvas" class="tree-stage-canvas">
+              <!-- SVG 실시간 렌더링 -->
+            </div>
+            <div id="tree-slot-overlay" class="tree-slot-overlay" style="display: none;">
+              <!-- 오너먼트 탭 활성화 시 가지 위 1~8 슬롯 터치 핀 -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 성장 가능 시 나타나는 반짝임 성장 버튼 -->
+        <div id="stage-upgrade-banner" class="stage-upgrade-banner" style="display: none;">
+          <button type="button" class="btn-stage-upgrade" onclick="ChristmasEventApp.growTreeToUnlockedStage()">
+            🌟 <span id="upgrade-target-label">2단계</span>로 나무 성장시키기! ✨
+          </button>
+        </div>
+
+        <!-- 진행도 미니 바 + 즉시 장착 버튼 -->
+        <div class="stage-footer-panel">
+          <div class="stage-progress-meta">
+            <span id="stage-progress-text">다음 성장까지 5장 남았어요</span>
+            <span id="stage-progress-ratio">0 / 5장</span>
+          </div>
+          <div class="stage-progress-track">
+            <div id="stage-progress-fill" class="stage-progress-fill" style="width: 0%;"></div>
+          </div>
+
+          <div class="stage-equip-row">
+            <button type="button" id="btn-equip-tree" class="btn-equip-tree" onclick="ChristmasEventApp.toggleEquipTree()">
+              ✨ 찰스 등 뒤에 내 트리 장착하기
+            </button>
+          </div>
+          <div class="stage-hint-line" id="stage-hint-line">
+            💡 트리를 키우고 꾸밀 때마다 홈·옷장·양떼목장 찰스에 실시간 반영돼요!
+          </div>
+        </div>
+      </section>
+
+      <!-- 4개 꾸미기 탭 네비게이션 -->
+      <nav class="studio-tabs" role="tablist">
+        <button type="button" class="studio-tab active" data-tab="grow" onclick="ChristmasEventApp.switchTab('grow')">
+          <span class="tab-ico">💧</span>
+          <span>나무 키우기</span>
+        </button>
+        <button type="button" class="studio-tab" data-tab="ornaments" onclick="ChristmasEventApp.switchTab('ornaments')">
+          <span class="tab-ico">🔮</span>
+          <span>오너먼트</span>
+        </button>
+        <button type="button" class="studio-tab" data-tab="topper" onclick="ChristmasEventApp.switchTab('topper')">
+          <span class="tab-ico">✨</span>
+          <span>별·전구</span>
+        </button>
+        <button type="button" class="studio-tab" data-tab="pot" onclick="ChristmasEventApp.switchTab('pot')">
+          <span class="tab-ico">🎁</span>
+          <span>받침대</span>
+        </button>
+      </nav>
+
+      <!-- 탭 패널 1: 나무 키우기 (1~5단계 로드맵 & 응원 포인트 안내) -->
+      <section id="panel-grow" class="studio-panel active">
+        <div class="panel-card">
+          <div class="panel-card-head">
+            <h3>📖 말씀 물방울 성장 로드맵</h3>
+            <span class="period-tag" id="period-status-tag">12/01 ~ 12/31</span>
+          </div>
+          <p class="panel-desc">
+            12월 한 달 동안 성경을 읽으면 나무가 무럭무럭 자라나고, 새로운 오너먼트 슬롯과 꾸미기 기능이 열려요!
+          </p>
+          <div id="growth-roadmap-list" class="growth-roadmap-list">
+            <!-- JS 렌더링 -->
+          </div>
+          <a href="index.html" class="btn-go-read-bible">
+            📖 말씀 읽고 나무 키우러 가기 ➔
+          </a>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-card-head">
+            <h3>🌿 장식 포인트(P) 모으는 법</h3>
+            <span class="period-tag green" id="cheer-today-tag">오늘 응원 0/3</span>
+          </div>
+          <ul class="point-guide-list">
+            <li>
+              <span class="guide-ico">🐑</span>
+              <div>
+                <strong>양떼목장 친구 응원하기 (+1P)</strong>
+                <p>하루 최대 3명의 친구에게 응원과 풀을 보내면 장식 포인트가 쌓여요! (동일 친구 당일 중복 제외)</p>
+              </div>
+            </li>
+            <li>
+              <span class="guide-ico">📖</span>
+              <div>
+                <strong>말씀 통독 보너스 (10장당 +1P)</strong>
+                <p>12월 통독 10장마다 보너스 장식 포인트 +1P가 자동으로 적립돼요!</p>
+              </div>
+            </li>
+          </ul>
+          <div class="point-breakdown" id="point-breakdown">
+            <!-- JS 렌더링 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 탭 패널 2: 오너먼트 (8슬롯 배치) -->
+      <section id="panel-ornaments" class="studio-panel">
+        <div class="panel-card">
+          <div class="panel-card-head">
+            <h3>🔮 가지 슬롯 선택 (<span id="unlocked-slots-count">0</span>/8 개방)</h3>
+            <button type="button" class="btn-mini-clear" onclick="ChristmasEventApp.clearSelectedSlot()">
+              선택 슬롯 비우기
+            </button>
+          </div>
+          <div id="ornament-slot-pills" class="ornament-slot-pills">
+            <!-- 8개 슬롯 칩 JS 렌더링 -->
+          </div>
+          <div class="palette-subhead">
+            <span>장식할 오너먼트를 선택하세요</span>
+            <span id="ornament-points-chip" class="mini-point-badge">내 포인트 0P</span>
+          </div>
+          <div id="ornament-palette-grid" class="part-palette-grid">
+            <!-- 7종 오너먼트 팔레트 JS 렌더링 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 탭 패널 3: 꼭대기 장식 & 전구 가랜드 -->
+      <section id="panel-topper" class="studio-panel">
+        <div class="panel-card">
+          <div class="panel-card-head">
+            <h3>💡 반짝이는 전구 가랜드</h3>
+            <span class="unlock-req-badge" id="garland-stage-badge">3단계 해금</span>
+          </div>
+          <div id="garland-palette-grid" class="part-palette-grid two-col">
+            <!-- 4종 전구 JS 렌더링 -->
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-card-head">
+            <h3>⭐ 트리 꼭대기 장식</h3>
+            <span class="unlock-req-badge" id="topper-stage-badge">5단계 해금</span>
+          </div>
+          <div id="topper-palette-grid" class="part-palette-grid two-col">
+            <!-- 4종 꼭대기 JS 렌더링 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 탭 패널 4: 화분 & 받침대 -->
+      <section id="panel-pot" class="studio-panel">
+        <div class="panel-card">
+          <div class="panel-card-head">
+            <h3>🎁 트리 화분 & 받침대</h3>
+            <span class="unlock-req-badge" id="pot-stage-badge">4단계 해금</span>
+          </div>
+          <p class="panel-desc">
+            4단계 이상 자라면 성탄 체크 화분과 선물상자 더미 받침대로 화려하게 꾸밀 수 있어요!
+          </p>
+          <div id="pot-palette-grid" class="part-palette-grid">
+            <!-- 3종 받침대 JS 렌더링 -->
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ==================== 3. 서원경 청년부 크리스마스 숲 갤러리 ==================== -->
+    <section class="forest-section">
+      <div class="forest-header">
+        <div>
+          <h3>🌲 서원경 청년부 크리스마스 숲</h3>
+          <p>지체들이 정성껏 키운 트리를 구경하고 응원을 보내 보세요!</p>
+        </div>
+        <span class="forest-count-badge" id="forest-count-badge">0그루</span>
+      </div>
+      <div id="forest-gallery-grid" class="forest-gallery-grid">
+        <div class="forest-empty">크리스마스 숲을 불러오는 중... ❄️</div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- 토스트 알림 컨테이너 -->
+  <div id="xmas-toast" class="xmas-toast"></div>
+
+  <!-- Supabase 클라이언트 SDK & 설정 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js"></script>
+
+  <!-- 핵심 모듈 로드 -->
+  <script src="js/auth.js?v=12.4"></script>
+  <script src="js/storage.js?v=12.3"></script>
+  <script src="js/talent.js?v=12.4"></script>
+  <script src="js/charles-pixel.js?v=12.2"></script>
+  <script src="js/christmas-event.js?v=1.0"></script>
+
+</body>
+</html>

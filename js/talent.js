@@ -457,7 +457,30 @@ const TALENT_ITEMS = {
     icon: '🌿',
     themeColor: '#84cc16',
     desc: '내 삶의 이유라 - 오직 주만 따르기로 결단하는 올리브 라벤더 배너'
+  },
+
+  // 🎄 2026 크리스마스 특별 이벤트: 나만의 커스텀 크리스마스 트리 (기간한정 이벤트 전용 - 상점 비노출)
+  'back_my_christmas_tree': {
+    id: 'back_my_christmas_tree',
+    slot: 'back',
+    category: '기간한정 이벤트',
+    name: '나만의 크리스마스 트리',
+    price: 0,
+    inShop: false,
+    isEventReward: true,
+    icon: '🎄',
+    themeColor: '#16a34a',
+    desc: '성경 통독으로 키우고 친구 응원으로 직접 꾸민 세상에 단 하나뿐인 나만의 크리스마스 트리'
   }
+};
+
+const CHRISTMAS_EVENT_CONFIG = {
+  startDate: '2026-12-01',
+  endDate: '2026-12-31',
+  stageThresholds: [0, 5, 12, 22, 35], // 1단계:0장, 2단계:5장, 3단계:12장, 4단계:22장, 5단계:35장
+  slotCountsByStage: [0, 2, 4, 6, 8],
+  dailyCheerCap: 3,
+  chaptersPerBonusPoint: 10
 };
 
 const TalentService = {
@@ -637,8 +660,9 @@ const TalentService = {
         if (!equipped.banner) equipped.banner = equipped.hold;
         equipped.hold = null;
       }
-      if (equipped.back && !equipped.grass) {
+      if (equipped.back && !equipped.grass && TALENT_ITEMS[equipped.back] && TALENT_ITEMS[equipped.back].slot === 'grass') {
         equipped.grass = equipped.back;
+        equipped.back = null;
       }
 
       // 찬양집회 배너는 착용 중일 때만 유지 (해제된 경우 강제 재착용하지 않음)
@@ -659,6 +683,13 @@ const TalentService = {
         }
       }
 
+      const resolvedGrass = (equipped.grass && (!TALENT_ITEMS[equipped.grass] || TALENT_ITEMS[equipped.grass].slot === 'grass'))
+        ? equipped.grass
+        : null;
+      const resolvedBack = (equipped.back && (!TALENT_ITEMS[equipped.back] || TALENT_ITEMS[equipped.back].slot === 'back'))
+        ? equipped.back
+        : ((equipped.grass && TALENT_ITEMS[equipped.grass] && TALENT_ITEMS[equipped.grass].slot === 'back') ? equipped.grass : null);
+
       return {
         head: equipped.head || null,
         glasses: equipped.glasses || null,
@@ -666,8 +697,8 @@ const TalentService = {
         hold: equipped.hold || null,
         side: equipped.side || null,
         banner: validBanner,
-        grass: equipped.grass || null,
-        back: (equipped.back && equipped.back !== equipped.grass) ? equipped.back : null
+        grass: resolvedGrass,
+        back: resolvedBack
       };
     } catch (e) {
       return { head: null, glasses: null, neck: null, hold: null, side: null, banner: null, grass: null, back: null };
@@ -1381,9 +1412,191 @@ const TalentService = {
       isNtComplete: questId === 'achieve_nt_complete',
       quest
     };
+  },
+
+  // ==================== 5. 🎄 크리스마스 트리 이벤트 데이터 & 응원 포인트 관리 ====================
+  getDefaultChristmasTreeConfig() {
+    return {
+      planted: false,
+      stage: 1,
+      topper: 'star',
+      garland: 'warm',
+      pot: 'wood',
+      slots: [null, null, null, null, null, null, null, null],
+      cheerLog: [], // ['YYYY-MM-DD_targetUserId', ...]
+      updated_at: null
+    };
+  },
+
+  normalizeChristmasTreeConfig(raw) {
+    const def = this.getDefaultChristmasTreeConfig();
+    if (!raw || typeof raw !== 'object') return def;
+    const slots = Array.isArray(raw.slots) ? raw.slots.slice(0, 8) : [];
+    while (slots.length < 8) slots.push(null);
+    return {
+      planted: !!raw.planted,
+      stage: Math.max(1, Math.min(5, parseInt(raw.stage || 1, 10))),
+      topper: raw.topper || 'star',
+      garland: raw.garland !== undefined ? raw.garland : 'warm',
+      pot: raw.pot || 'wood',
+      slots,
+      cheerLog: Array.isArray(raw.cheerLog) ? Array.from(new Set(raw.cheerLog.filter(Boolean))) : [],
+      updated_at: raw.updated_at || null
+    };
+  },
+
+  getChristmasTreeConfig(userId = null) {
+    try {
+      const key = userId
+        ? `charles_user_${userId}_christmas_tree`
+        : this.getUserKey('christmas_tree');
+      const str = localStorage.getItem(key);
+      if (!str) return this.getDefaultChristmasTreeConfig();
+      return this.normalizeChristmasTreeConfig(JSON.parse(str));
+    } catch (e) {
+      return this.getDefaultChristmasTreeConfig();
+    }
+  },
+
+  saveChristmasTreeConfig(cfg, syncNow = true) {
+    const normalized = this.normalizeChristmasTreeConfig(cfg);
+    normalized.updated_at = new Date().toISOString();
+    localStorage.setItem(this.getUserKey('christmas_tree'), JSON.stringify(normalized));
+    localStorage.setItem(this.getUserKey('talents_updated_at'), normalized.updated_at);
+    if (typeof StorageService !== 'undefined') {
+      if (syncNow && StorageService.saveToCloud) {
+        StorageService.saveToCloud();
+      } else if (StorageService.scheduleCloudSync) {
+        StorageService.scheduleCloudSync();
+      }
+    }
+    return normalized;
+  },
+
+  // 트리 심기 또는 장착 시 인벤토리 지급 보장 (+ 선택적 자동 장착)
+  grantChristmasTreeItem(autoEquip = false) {
+    const inv = this.getInventory();
+    if (!inv.includes('back_my_christmas_tree')) {
+      inv.push('back_my_christmas_tree');
+      this.saveInventory(inv);
+    }
+    if (autoEquip) {
+      this.equipItem('back_my_christmas_tree');
+    }
+    return true;
+  },
+
+  // 크리스마스 이벤트 기간 여부 판정 (2026-12-01 ~ 2026-12-31)
+  isChristmasEventActive(dateStr = null) {
+    const today = dateStr || ((typeof StorageService !== 'undefined' && StorageService.getTodayDateStr)
+      ? StorageService.getTodayDateStr()
+      : new Date().toISOString().slice(0, 10));
+    return today >= CHRISTMAS_EVENT_CONFIG.startDate && today <= CHRISTMAS_EVENT_CONFIG.endDate;
+  },
+
+  // 이벤트 기간 통독 장수, 해금 가능 최대 단계, 응원/보너스 장식 포인트 일괄 산출
+  getChristmasEventStats(dailyCounts = null, treeConfig = null, simBonus = null) {
+    const counts = dailyCounts || ((typeof StorageService !== 'undefined' && StorageService.getDailyCounts) ? StorageService.getDailyCounts() : {});
+    const cfg = treeConfig || this.getChristmasTreeConfig();
+    const todayStr = (typeof StorageService !== 'undefined' && StorageService.getTodayDateStr)
+      ? StorageService.getTodayDateStr()
+      : new Date().toISOString().slice(0, 10);
+
+    let eventChapters = 0;
+    for (const [d, val] of Object.entries(counts || {})) {
+      if (d === '__talent_data__' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
+      if (d >= CHRISTMAS_EVENT_CONFIG.startDate && d <= CHRISTMAS_EVENT_CONFIG.endDate) {
+        eventChapters += Math.max(0, Number(val) || 0);
+      }
+    }
+
+    const extraChapters = (simBonus && Number(simBonus.extraChapters)) ? Math.max(0, Number(simBonus.extraChapters)) : 0;
+    const extraPoints = (simBonus && Number(simBonus.extraPoints)) ? Math.max(0, Number(simBonus.extraPoints)) : 0;
+    const effectiveChapters = eventChapters + extraChapters;
+
+    // 1~5단계 해금 가능 최대 단계 계산
+    const thresholds = CHRISTMAS_EVENT_CONFIG.stageThresholds;
+    let maxUnlockedStage = 1;
+    for (let i = 0; i < thresholds.length; i++) {
+      if (effectiveChapters >= thresholds[i]) {
+        maxUnlockedStage = i + 1;
+      }
+    }
+
+    // 응원 기록 집계 (하루 최대 3명, 동일 친구 당일 중복 제외)
+    const perDateSet = {};
+    let cheerPoints = 0;
+    const logList = Array.isArray(cfg.cheerLog) ? cfg.cheerLog : [];
+    for (const entry of logList) {
+      if (typeof entry !== 'string' || !entry.includes('_')) continue;
+      const datePart = entry.slice(0, 10);
+      const targetPart = entry.slice(11);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(datePart) || !targetPart) continue;
+      if (!perDateSet[datePart]) perDateSet[datePart] = new Set();
+      if (perDateSet[datePart].size < CHRISTMAS_EVENT_CONFIG.dailyCheerCap && !perDateSet[datePart].has(targetPart)) {
+        perDateSet[datePart].add(targetPart);
+        cheerPoints++;
+      }
+    }
+
+    const todayCheerCount = perDateSet[todayStr] ? perDateSet[todayStr].size : 0;
+    const bonusReadPoints = Math.floor(effectiveChapters / CHRISTMAS_EVENT_CONFIG.chaptersPerBonusPoint);
+    const totalPoints = cheerPoints + bonusReadPoints + extraPoints;
+
+    return {
+      startDate: CHRISTMAS_EVENT_CONFIG.startDate,
+      endDate: CHRISTMAS_EVENT_CONFIG.endDate,
+      isActivePeriod: this.isChristmasEventActive(todayStr),
+      todayStr,
+      realEventChapters: eventChapters,
+      eventChapters: effectiveChapters,
+      maxUnlockedStage,
+      currentStage: Math.max(1, Math.min(5, cfg.stage || 1)),
+      nextStageThreshold: maxUnlockedStage < 5 ? thresholds[maxUnlockedStage] : thresholds[4],
+      cheerPoints,
+      bonusReadPoints,
+      extraPoints,
+      totalPoints,
+      todayCheerCount,
+      dailyCheerCap: CHRISTMAS_EVENT_CONFIG.dailyCheerCap
+    };
+  },
+
+  // 양떼목장 친구 응원 시 크리스마스 트리 장식 포인트 기록 (+1P, 하루 최대 3명, 이벤트 기간 12/01~12/31)
+  recordCheerForChristmas(targetUserId, options = {}) {
+    if (!targetUserId) return { awarded: false, reason: 'no_target' };
+    const todayStr = (typeof StorageService !== 'undefined' && StorageService.getTodayDateStr)
+      ? StorageService.getTodayDateStr()
+      : new Date().toISOString().slice(0, 10);
+
+    if (!options.forceAllowOutsidePeriod && !this.isChristmasEventActive(todayStr)) {
+      return { awarded: false, reason: 'out_of_period' };
+    }
+
+    const cfg = this.getChristmasTreeConfig();
+    const cleanTarget = String(targetUserId).trim().toLowerCase();
+    const entryKey = `${todayStr}_${cleanTarget}`;
+
+    const todayEntries = (cfg.cheerLog || []).filter(e => typeof e === 'string' && e.startsWith(`${todayStr}_`));
+    if (todayEntries.includes(entryKey)) {
+      return { awarded: false, reason: 'already_cheered_today', todayCount: todayEntries.length };
+    }
+    if (todayEntries.length >= CHRISTMAS_EVENT_CONFIG.dailyCheerCap) {
+      return { awarded: false, reason: 'daily_cap_reached', todayCount: todayEntries.length };
+    }
+
+    cfg.cheerLog = [...(cfg.cheerLog || []), entryKey];
+    this.saveChristmasTreeConfig(cfg, false);
+    const stats = this.getChristmasEventStats(null, cfg);
+    return {
+      awarded: true,
+      todayCount: stats.todayCheerCount,
+      dailyCap: CHRISTMAS_EVENT_CONFIG.dailyCheerCap,
+      totalPoints: stats.totalPoints
+    };
   }
 };
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { TalentService, TALENT_ITEMS };
+  module.exports = { TalentService, TALENT_ITEMS, CHRISTMAS_EVENT_CONFIG };
 }

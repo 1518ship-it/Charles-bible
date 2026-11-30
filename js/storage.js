@@ -635,11 +635,24 @@ const StorageService = {
         } catch (e) { }
       }
 
+      const cleanEquippedForCloud = { ...(rawEquipped || {}) };
+      delete cleanEquippedForCloud._treeConfig;
+
+      let christmasTreeData = null;
+      if (typeof TalentService !== 'undefined' && TalentService.getChristmasTreeConfig) {
+        christmasTreeData = TalentService.getChristmasTreeConfig();
+      } else {
+        try {
+          christmasTreeData = JSON.parse(localStorage.getItem(this.getUserKey('christmas_tree')) || 'null');
+        } catch (e) { christmasTreeData = null; }
+      }
+
       const talentPayload = {
         talents: typeof TalentService !== 'undefined' ? TalentService.getTalents() : parseInt(localStorage.getItem(this.getUserKey('talents')) || '0', 10),
-        equipped: rawEquipped,
+        equipped: cleanEquippedForCloud,
         inventory: rawInventory || [],
         quest_claims: typeof TalentService !== 'undefined' ? TalentService.getClaimedRecord() : JSON.parse(localStorage.getItem(this.getUserKey('quest_claims')) || '{}'),
+        christmas_tree: christmasTreeData,
         updated_at: localStorage.getItem(this.getUserKey('talents_updated_at')) || new Date().toISOString()
       };
 
@@ -989,6 +1002,43 @@ const StorageService = {
           }
         }
 
+        // 10-2) 🎄 크리스마스 트리 커스텀 설정 무결점 병합
+        const remoteTree = (remoteTalentMeta && remoteTalentMeta.christmas_tree && typeof remoteTalentMeta.christmas_tree === 'object')
+          ? remoteTalentMeta.christmas_tree
+          : null;
+        let localTree = null;
+        try {
+          localTree = JSON.parse(localStorage.getItem(`charles_user_${uid}_christmas_tree`) || 'null');
+        } catch (e) { localTree = null; }
+
+        if (remoteTree || localTree) {
+          const rTime = new Date((remoteTree && remoteTree.updated_at) || '1970-01-01T00:00:00.000Z').getTime();
+          const lTime = new Date((localTree && localTree.updated_at) || '1970-01-01T00:00:00.000Z').getTime();
+          const primary = (!localTree || (remoteTree && rTime >= lTime)) ? remoteTree : localTree;
+          const mergedCheerLog = Array.from(new Set([
+            ...(Array.isArray(remoteTree && remoteTree.cheerLog) ? remoteTree.cheerLog : []),
+            ...(Array.isArray(localTree && localTree.cheerLog) ? localTree.cheerLog : [])
+          ]));
+          const mergedTree = {
+            planted: !!((remoteTree && remoteTree.planted) || (localTree && localTree.planted)),
+            stage: Math.max(
+              parseInt((remoteTree && remoteTree.stage) || 1, 10),
+              parseInt((localTree && localTree.stage) || 1, 10)
+            ),
+            topper: (primary && primary.topper) || 'star',
+            garland: (primary && primary.garland !== undefined) ? primary.garland : 'warm',
+            pot: (primary && primary.pot) || 'wood',
+            slots: Array.isArray(primary && primary.slots) ? primary.slots.slice(0, 8) : [null, null, null, null, null, null, null, null],
+            cheerLog: mergedCheerLog,
+            updated_at: (primary && primary.updated_at) || new Date().toISOString()
+          };
+          while (mergedTree.slots.length < 8) mergedTree.slots.push(null);
+          if (JSON.stringify(mergedTree) !== JSON.stringify(remoteTree)) {
+            hasNewerLocalData = true;
+          }
+          localStorage.setItem(`charles_user_${uid}_christmas_tree`, JSON.stringify(mergedTree));
+        }
+
         // 11) 자정 평가 재확인
         this.evaluateCharlesMidnight();
 
@@ -1059,13 +1109,21 @@ const StorageService = {
     if (uid === this.getCurrentUserId()) {
       const dc = this.getDailyCounts();
       const readInfo = this.getLastReadInfoFromDaily(dc, todayStr);
+      const myTree = (typeof TalentService !== 'undefined' && TalentService.getChristmasTreeConfig)
+        ? TalentService.getChristmasTreeConfig()
+        : null;
+      const myEquipped = typeof TalentService !== 'undefined' ? { ...TalentService.getEquipped() } : {};
+      if (myEquipped.back === 'back_my_christmas_tree' && myTree) {
+        myEquipped._treeConfig = myTree;
+      }
       return {
         userId: uid,
         stage: this.getCharlesStage(),
         streakCount: this.getStreakInfo().count || 0,
         todayRead: this.getTodayReadCount(),
         talents: typeof TalentService !== 'undefined' ? TalentService.getTalents() : (parseInt(localStorage.getItem(this.getUserKey('talents')) || '0', 10)),
-        equipped: typeof TalentService !== 'undefined' ? TalentService.getEquipped() : {},
+        equipped: myEquipped,
+        christmasTree: myTree,
         dailyCounts: dc,
         lastReadDate: readInfo.lastReadDate,
         daysSinceLastRead: readInfo.daysSinceLastRead,
@@ -1173,6 +1231,12 @@ const StorageService = {
     }
 
     const readInfo = this.getLastReadInfoFromDaily(dailyCounts, todayStr, fallbackLastRead);
+    const friendTree = (dailyCounts && dailyCounts.__talent_data__ && dailyCounts.__talent_data__.christmas_tree) || (() => {
+      try { return JSON.parse(localStorage.getItem(`charles_user_${uid}_christmas_tree`) || 'null'); } catch (e) { return null; }
+    })();
+    if (friendTree && equipped && equipped.back === 'back_my_christmas_tree') {
+      equipped = { ...equipped, _treeConfig: friendTree };
+    }
 
     return {
       userId: uid,
@@ -1181,6 +1245,7 @@ const StorageService = {
       todayRead,
       talents,
       equipped,
+      christmasTree: friendTree,
       dailyCounts,
       lastReadDate: readInfo.lastReadDate,
       daysSinceLastRead: readInfo.daysSinceLastRead,
@@ -1204,13 +1269,21 @@ const StorageService = {
       if (uid === currentUid) {
         const dc = this.getDailyCounts();
         const readInfo = this.getLastReadInfoFromDaily(dc, todayStr);
+        const myTree = (typeof TalentService !== 'undefined' && TalentService.getChristmasTreeConfig)
+          ? TalentService.getChristmasTreeConfig()
+          : null;
+        const myEquipped = typeof TalentService !== 'undefined' ? { ...TalentService.getEquipped() } : {};
+        if (myEquipped.back === 'back_my_christmas_tree' && myTree) {
+          myEquipped._treeConfig = myTree;
+        }
         stateMap[uid] = {
           userId: uid,
           stage: this.getCharlesStage(),
           streakCount: this.getStreakInfo().count || 0,
           todayRead: this.getTodayReadCount(),
           talents: typeof TalentService !== 'undefined' ? TalentService.getTalents() : (parseInt(localStorage.getItem(this.getUserKey('talents')) || '0', 10)),
-          equipped: typeof TalentService !== 'undefined' ? TalentService.getEquipped() : {},
+          equipped: myEquipped,
+          christmasTree: myTree,
           dailyCounts: dc,
           lastReadDate: readInfo.lastReadDate,
           daysSinceLastRead: readInfo.daysSinceLastRead,
@@ -1346,6 +1419,9 @@ const StorageService = {
               talents = row.talents;
             }
 
+            const remoteTree = (dailyCounts && dailyCounts.__talent_data__ && dailyCounts.__talent_data__.christmas_tree)
+              || (uid === currentUid && typeof TalentService !== 'undefined' && TalentService.getChristmasTreeConfig ? TalentService.getChristmasTreeConfig() : null);
+
             // 로컬 스토리지 캐시 최신화 (타 유저인 경우)
             if (uid !== currentUid) {
               try {
@@ -1357,8 +1433,16 @@ const StorageService = {
                 if (equipped && Object.keys(equipped).length > 0) {
                   localStorage.setItem(`charles_user_${uid}_equipped`, JSON.stringify(equipped));
                 }
+                if (remoteTree) {
+                  localStorage.setItem(`charles_user_${uid}_christmas_tree`, JSON.stringify(remoteTree));
+                }
                 localStorage.setItem(`charles_user_${uid}_talents`, String(talents));
               } catch (e) { }
+            }
+
+            const finalEquipped = (equipped && typeof equipped === 'object') ? { ...equipped } : {};
+            if (finalEquipped.back === 'back_my_christmas_tree' && remoteTree) {
+              finalEquipped._treeConfig = remoteTree;
             }
 
             const readInfo = this.getLastReadInfoFromDaily(dailyCounts, todayStr, row.last_read_date);
@@ -1375,7 +1459,8 @@ const StorageService = {
               streakCount,
               todayRead,
               talents,
-              equipped,
+              equipped: finalEquipped,
+              christmasTree: remoteTree,
               dailyCounts,
               trophies: remoteTrophies,
               lastReadDate: readInfo.lastReadDate,

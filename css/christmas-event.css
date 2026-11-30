@@ -1,0 +1,1088 @@
+/**
+ * Charles' Bible - 크리스마스 특별 이벤트: 「나만의 크리스마스 트리 키우기」 전용 스타일
+ * [베들레헴 밤하늘, 겨울 눈송이 파티클, 골드 & 에메랄드 글래스모피즘, 인터랙티브 트리 스튜디오]
+ */
+
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+:root {
+  --xmas-bg: #07131e;
+  --xmas-card: rgba(15, 31, 46, 0.84);
+  --xmas-card-border: rgba(255, 255, 255, 0.12);
+  --xmas-text: #f8fafc;
+  --xmas-muted: #94a3b8;
+  --xmas-gold: #facc15;
+  --xmas-gold-soft: rgba(250, 204, 21, 0.16);
+  --xmas-green: #22c55e;
+  --xmas-green-deep: #15803d;
+  --xmas-red: #ef4444;
+  --xmas-red-deep: #b91c1c;
+  --xmas-ice: #38bdf8;
+  --font-main: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background-color: var(--xmas-bg);
+  background-image:
+    radial-gradient(ellipse at 50% -10%, rgba(250, 204, 21, 0.20) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 30%, rgba(34, 197, 94, 0.18) 0%, transparent 52%),
+    radial-gradient(ellipse at 15% 65%, rgba(239, 68, 68, 0.14) 0%, transparent 52%),
+    linear-gradient(180deg, #06111c 0%, #0b1f33 50%, #0d2420 100%);
+  background-attachment: fixed;
+  color: var(--xmas-text);
+  font-family: var(--font-main);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  line-height: 1.5;
+  letter-spacing: -0.2px;
+  overflow-x: hidden;
+}
+
+/* 눈송이 배경 레이어 */
+.xmas-snow-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.xmas-snowflake {
+  position: absolute;
+  top: -12px;
+  background: #ffffff;
+  border-radius: 1px;
+  opacity: 0.7;
+  animation: xmasSnowFall linear infinite;
+}
+
+@keyframes xmasSnowFall {
+  0% {
+    transform: translateY(-10px) translateX(0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  85% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateY(105vh) translateX(26px);
+    opacity: 0;
+  }
+}
+
+/* 메인 모바일 쉘 */
+.xmas-wrapper {
+  width: 100%;
+  max-width: 520px;
+  min-height: 100vh;
+  padding: 14px 14px 72px;
+  padding-top: max(14px, env(safe-area-inset-top));
+  padding-bottom: max(72px, calc(env(safe-area-inset-bottom) + 40px));
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* 관리자 테스트 도구 바 */
+.admin-test-bar {
+  background: rgba(15, 23, 42, 0.94);
+  border: 1.5px dashed var(--xmas-gold);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 11px;
+  backdrop-filter: blur(10px);
+}
+
+.admin-test-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.admin-test-title {
+  color: var(--xmas-gold);
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.admin-test-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-test-action {
+  background: rgba(30, 41, 59, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+  border-radius: 7px;
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.btn-test-action:hover {
+  border-color: var(--xmas-gold);
+  background: rgba(51, 65, 85, 0.95);
+}
+
+.btn-test-action.gold {
+  background: rgba(250, 204, 21, 0.2);
+  border-color: rgba(250, 204, 21, 0.6);
+  color: #fef08a;
+}
+
+.btn-test-action.danger {
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.admin-sim-status {
+  font-size: 10.5px;
+  color: #cbd5e1;
+  background: rgba(2, 6, 23, 0.5);
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+/* 헤더 */
+.xmas-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.btn-header-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(15, 31, 46, 0.85);
+  border: 1px solid var(--xmas-card-border);
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-header-back:hover {
+  border-color: var(--xmas-gold);
+  transform: translateY(-1px);
+}
+
+.xmas-session-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(22, 163, 74, 0.16);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  color: #dcfce7;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* 히어로 타이틀 */
+.xmas-hero {
+  text-align: center;
+  padding: 4px 6px 2px;
+}
+
+.xmas-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fef08a;
+  background: linear-gradient(135deg, rgba(185, 28, 28, 0.5), rgba(21, 128, 61, 0.5));
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  margin-bottom: 8px;
+}
+
+.xmas-hero h1 {
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: -0.6px;
+  background: linear-gradient(135deg, #ffffff 10%, #fef08a 55%, #86efac 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 6px;
+}
+
+.xmas-hero p {
+  font-size: 12.5px;
+  color: #cbd5e1;
+  line-height: 1.55;
+}
+
+/* 요약 대시보드 바 */
+.xmas-summary-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.summary-chip {
+  background: var(--xmas-card);
+  border: 1px solid var(--xmas-card-border);
+  border-radius: 12px;
+  padding: 10px 8px;
+  text-align: center;
+  backdrop-filter: blur(8px);
+}
+
+.summary-chip-label {
+  font-size: 11px;
+  color: var(--xmas-muted);
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+
+.summary-chip-value {
+  font-size: 17px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.summary-chip-value.gold {
+  color: var(--xmas-gold);
+}
+
+.summary-chip-value.green {
+  color: #4ade80;
+}
+
+/* 미심기 환영 카드 */
+.plant-welcome-card {
+  position: relative;
+  background: linear-gradient(160deg, rgba(15, 36, 52, 0.92), rgba(13, 46, 36, 0.92));
+  border: 1.5px solid rgba(250, 204, 21, 0.35);
+  border-radius: 20px;
+  padding: 28px 20px 24px;
+  text-align: center;
+  overflow: hidden;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
+}
+
+.plant-stage-glow {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.22) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.plant-preview-slot {
+  width: 190px;
+  margin: 0 auto 12px;
+  position: relative;
+  z-index: 1;
+}
+
+.plant-welcome-card h2 {
+  font-size: 19px;
+  font-weight: 900;
+  color: #ffffff;
+  margin-bottom: 8px;
+}
+
+.plant-welcome-card p {
+  font-size: 13px;
+  color: #cbd5e1;
+  margin-bottom: 18px;
+  line-height: 1.6;
+}
+
+.btn-xmas-primary {
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(250, 204, 21, 0.65);
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 55%, #166534 100%);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(22, 163, 74, 0.42);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-xmas-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(22, 163, 74, 0.52);
+}
+
+/* 라이브 트리 피팅 스테이지 */
+.tree-stage-box {
+  background: linear-gradient(175deg, rgba(13, 30, 48, 0.92) 0%, rgba(12, 39, 34, 0.92) 100%);
+  border: 1.5px solid rgba(250, 204, 21, 0.30);
+  border-radius: 20px;
+  padding: 14px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
+  backdrop-filter: blur(10px);
+}
+
+.stage-top-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.view-mode-toggle {
+  display: inline-flex;
+  background: rgba(2, 6, 23, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.view-toggle-btn {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.view-toggle-btn.active {
+  background: linear-gradient(135deg, #facc15, #f59e0b);
+  color: #0f172a;
+  font-weight: 800;
+}
+
+.stage-level-pill {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #fef08a;
+  background: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.4);
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* 스테이지 뷰포트 & 슬롯 오버레이 */
+.tree-stage-viewport {
+  position: relative;
+  width: 240px;
+  min-height: 230px;
+  margin: 4px auto 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stage-starlight-bg {
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.18) 0%, rgba(34, 197, 94, 0.08) 45%, transparent 72%);
+  pointer-events: none;
+}
+
+.tree-stage-svg-wrap {
+  position: relative;
+  width: 224px;
+  z-index: 1;
+}
+
+.tree-stage-canvas {
+  width: 100%;
+  position: relative;
+  z-index: 1;
+}
+
+.tree-stage-canvas svg {
+  width: 100% !important;
+  max-width: 224px !important;
+  height: auto !important;
+  display: block;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
+}
+
+.tree-slot-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.slot-pin-btn {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px dashed rgba(250, 204, 21, 0.9);
+  background: rgba(15, 23, 42, 0.72);
+  color: #fef08a;
+  font-size: 10.5px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 0.15s ease, background 0.15s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.slot-pin-btn.filled {
+  border-style: solid;
+  border-color: rgba(255, 255, 255, 0.65);
+  background: rgba(15, 23, 42, 0.35);
+}
+
+.slot-pin-btn.selected {
+  border: 2.5px solid #facc15;
+  background: rgba(250, 204, 21, 0.92);
+  color: #0f172a;
+  transform: translate(-50%, -50%) scale(1.22);
+  animation: xmasPulsePin 1.2s ease-in-out infinite;
+}
+
+@keyframes xmasPulsePin {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.65); }
+  50% { box-shadow: 0 0 0 8px rgba(250, 204, 21, 0); }
+}
+
+/* 성장 버튼 배너 */
+.stage-upgrade-banner {
+  margin: 4px 0 10px;
+}
+
+.btn-stage-upgrade {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.5px solid #fef08a;
+  background: linear-gradient(135deg, #f59e0b 0%, #eab308 50%, #facc15 100%);
+  color: #111827;
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(250, 204, 21, 0.45);
+  animation: xmasUpgradeGlow 1.8s ease-in-out infinite;
+}
+
+@keyframes xmasUpgradeGlow {
+  0%, 100% { transform: scale(1); box-shadow: 0 6px 20px rgba(250, 204, 21, 0.45); }
+  50% { transform: scale(1.015); box-shadow: 0 8px 28px rgba(250, 204, 21, 0.7); }
+}
+
+/* 스테이지 하단 진행도 & 장착 버튼 */
+.stage-footer-panel {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 10px;
+}
+
+.stage-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: #cbd5e1;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+.stage-progress-track {
+  width: 100%;
+  height: 8px;
+  background: rgba(2, 6, 23, 0.65);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  margin-bottom: 12px;
+}
+
+.stage-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #22c55e, #facc15);
+  transition: width 0.35s ease;
+}
+
+.stage-equip-row {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-equip-tree {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(239, 68, 68, 0.65);
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.35);
+}
+
+.btn-equip-tree.equipped {
+  border-color: rgba(74, 222, 128, 0.65);
+  background: linear-gradient(135deg, rgba(22, 163, 74, 0.25), rgba(21, 128, 61, 0.45));
+  color: #bbf7d0;
+  box-shadow: none;
+}
+
+.stage-hint-line {
+  text-align: center;
+  font-size: 11px;
+  color: #94a3b8;
+  margin-top: 8px;
+}
+
+/* 4개 스튜디오 탭 */
+.studio-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 14px;
+  margin-bottom: 10px;
+}
+
+.studio-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 9px 4px;
+  border-radius: 12px;
+  border: 1px solid var(--xmas-card-border);
+  background: var(--xmas-card);
+  color: #94a3b8;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.studio-tab .tab-ico {
+  font-size: 16px;
+}
+
+.studio-tab.active {
+  background: linear-gradient(145deg, rgba(22, 163, 74, 0.35), rgba(250, 204, 21, 0.22));
+  border-color: var(--xmas-gold);
+  color: #fef9c3;
+  font-weight: 800;
+}
+
+/* 탭 패널 */
+.studio-panel {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.studio-panel.active {
+  display: flex;
+}
+
+.panel-card {
+  background: var(--xmas-card);
+  border: 1px solid var(--xmas-card-border);
+  border-radius: 16px;
+  padding: 14px;
+  backdrop-filter: blur(8px);
+}
+
+.panel-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.panel-card-head h3 {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.panel-desc {
+  font-size: 12px;
+  color: #cbd5e1;
+  margin-bottom: 12px;
+  line-height: 1.55;
+}
+
+.period-tag,
+.unlock-req-badge,
+.mini-point-badge {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.15);
+  color: #fef08a;
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  white-space: nowrap;
+}
+
+.period-tag.green {
+  background: rgba(34, 197, 94, 0.16);
+  color: #86efac;
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+.unlock-req-badge.unlocked {
+  background: rgba(34, 197, 94, 0.18);
+  color: #86efac;
+  border-color: rgba(34, 197, 94, 0.45);
+}
+
+/* 1~5단계 성장 로드맵 */
+.growth-roadmap-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.roadmap-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(2, 6, 23, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.roadmap-item.reached {
+  border-color: rgba(34, 197, 94, 0.45);
+  background: rgba(22, 163, 74, 0.12);
+}
+
+.roadmap-item.current {
+  border-color: var(--xmas-gold);
+  background: rgba(250, 204, 21, 0.12);
+}
+
+.roadmap-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  background: rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+}
+
+.roadmap-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.roadmap-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.roadmap-sub {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+.roadmap-req {
+  font-size: 11px;
+  font-weight: 800;
+  color: #fef08a;
+  white-space: nowrap;
+}
+
+.roadmap-item.reached .roadmap-req {
+  color: #4ade80;
+}
+
+.btn-go-read-bible {
+  display: block;
+  width: 100%;
+  text-align: center;
+  text-decoration: none;
+  padding: 11px;
+  border-radius: 11px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  color: #bae6fd;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* 포인트 안내 */
+.point-guide-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.point-guide-list li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: rgba(2, 6, 23, 0.4);
+  padding: 10px;
+  border-radius: 10px;
+}
+
+.guide-ico {
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.point-guide-list strong {
+  display: block;
+  font-size: 12.5px;
+  color: #ffffff;
+  margin-bottom: 2px;
+}
+
+.point-guide-list p {
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+
+.point-breakdown {
+  font-size: 11.5px;
+  color: #cbd5e1;
+  background: rgba(22, 163, 74, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.28);
+  padding: 8px 10px;
+  border-radius: 10px;
+  text-align: center;
+  font-weight: 700;
+}
+
+/* 오너먼트 8슬롯 칩 */
+.btn-mini-clear {
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.ornament-slot-pills {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.slot-pill-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border-radius: 10px;
+  background: rgba(2, 6, 23, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.slot-pill-btn.selected {
+  border-color: var(--xmas-gold);
+  background: rgba(250, 204, 21, 0.18);
+  color: #fef08a;
+  box-shadow: 0 0 0 1px var(--xmas-gold);
+}
+
+.slot-pill-btn.locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.slot-pill-ico {
+  font-size: 16px;
+}
+
+.palette-subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #cbd5e1;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+/* 파츠 팔레트 그리드 */
+.part-palette-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.part-palette-grid.two-col {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.part-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  background: rgba(2, 6, 23, 0.52);
+  border: 1.5px solid rgba(255, 255, 255, 0.10);
+  color: #f8fafc;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.part-card:hover:not(.locked) {
+  border-color: rgba(250, 204, 21, 0.55);
+  transform: translateY(-1px);
+}
+
+.part-card.active {
+  border-color: var(--xmas-gold);
+  background: rgba(250, 204, 21, 0.14);
+}
+
+.part-card.locked {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.part-preview-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: rgba(15, 31, 46, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+}
+
+.part-preview-box svg {
+  width: 34px;
+  height: 34px;
+}
+
+.part-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.3;
+}
+
+.part-req-tag {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+}
+
+.part-card.locked .part-req-tag {
+  background: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
+}
+
+.part-card.active .part-req-tag {
+  background: rgba(34, 197, 94, 0.25);
+  color: #86efac;
+}
+
+/* 청년부 크리스마스 숲 갤러리 */
+.forest-section {
+  background: var(--xmas-card);
+  border: 1px solid var(--xmas-card-border);
+  border-radius: 18px;
+  padding: 16px 14px;
+  margin-top: 6px;
+}
+
+.forest-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.forest-header h3 {
+  font-size: 15px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.forest-header p {
+  font-size: 11.5px;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+.forest-count-badge {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.18);
+  border: 1px solid rgba(34, 197, 94, 0.4);
+  color: #86efac;
+  white-space: nowrap;
+}
+
+.forest-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.forest-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 24px 10px;
+  color: #94a3b8;
+  font-size: 12.5px;
+}
+
+.forest-card {
+  background: rgba(2, 6, 23, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 14px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+}
+
+.forest-card.is-me {
+  border-color: rgba(250, 204, 21, 0.55);
+  background: rgba(250, 204, 21, 0.08);
+}
+
+.forest-avatar {
+  width: 110px;
+  min-height: 104px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.forest-avatar svg {
+  max-width: 110px !important;
+}
+
+.forest-name {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.forest-meta {
+  font-size: 10.5px;
+  color: #94a3b8;
+}
+
+.btn-forest-cheer {
+  width: 100%;
+  margin-top: 3px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(34, 197, 94, 0.45);
+  background: rgba(22, 163, 74, 0.22);
+  color: #bbf7d0;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-forest-cheer:hover {
+  background: rgba(22, 163, 74, 0.38);
+}
+
+/* 토스트 */
+.xmas-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: rgba(15, 23, 42, 0.96);
+  border: 1.5px solid var(--xmas-gold);
+  color: #ffffff;
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  z-index: 9999;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  max-width: 92vw;
+  text-align: center;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+}
+
+.xmas-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}

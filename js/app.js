@@ -2312,9 +2312,16 @@ const App = {
     const cheerTitle = `띵동~${senderName}님이 응원과 함께 풀을 보냈어요~!!`;
     const cheerContent = `${senderName}님이 성도님의 찰스를 위한 싱싱한 풀 🌿과 따뜻한 사랑의 응원을 보냈어요!\n오늘도 주님의 말씀 안에서 힘을 얻고 승리하세요! 🐑✨`;
 
-    // 1) 화면 인터랙션 피드백 (파티클 & 토스트)
+    // 1) 화면 인터랙션 피드백 (파티클 & 토스트) + 🎄 크리스마스 이벤트 기간 중 응원 장식 포인트 자동 적립
     const displayName = targetUserName || '친구';
-    this.showToast(`${displayName}님에게 양 풀과 따뜻한 응원을 보냈어요! 🌿✨`);
+    let cheerToastMsg = `${displayName}님에게 양 풀과 따뜻한 응원을 보냈어요! 🌿✨`;
+    if (targetUserId && typeof TalentService !== 'undefined' && TalentService.recordCheerForChristmas) {
+      const xmasRes = TalentService.recordCheerForChristmas(targetUserId);
+      if (xmasRes && xmasRes.awarded) {
+        cheerToastMsg = `${displayName}님께 응원 완료! 🌿 🎄트리 장식 +1P (오늘 ${xmasRes.todayCount}/${xmasRes.dailyCap})`;
+      }
+    }
+    this.showToast(cheerToastMsg);
     if (evt && evt.clientX) {
       this.spawnCheerEffect(evt.clientX, evt.clientY);
     } else {
