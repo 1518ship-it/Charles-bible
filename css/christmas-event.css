@@ -901,6 +901,17 @@ body {
   background: rgba(250, 204, 21, 0.14);
 }
 
+.part-card.can-unlock {
+  border: 1.5px dashed rgba(74, 222, 128, 0.72);
+  background: rgba(22, 163, 74, 0.14);
+}
+
+.part-card.can-unlock:hover {
+  border-color: var(--xmas-gold);
+  background: rgba(22, 163, 74, 0.24);
+  transform: translateY(-2px);
+}
+
 .part-card.locked {
   opacity: 0.55;
   cursor: not-allowed;
@@ -942,6 +953,12 @@ body {
 .part-card.locked .part-req-tag {
   background: rgba(239, 68, 68, 0.22);
   color: #fca5a5;
+}
+
+.part-card.can-unlock .part-req-tag {
+  background: linear-gradient(135deg, rgba(22, 163, 74, 0.5), rgba(250, 204, 21, 0.35));
+  color: #fef08a;
+  border: 1px solid rgba(250, 204, 21, 0.45);
 }
 
 .part-card.active .part-req-tag {
@@ -1058,6 +1075,142 @@ body {
 
 .btn-forest-cheer:hover {
   background: rgba(22, 163, 74, 0.38);
+}
+
+/* 🔓 파츠 해금 확인 모달 */
+.xmas-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.78);
+  backdrop-filter: blur(6px);
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.xmas-modal-card {
+  width: 100%;
+  max-width: 340px;
+  background: linear-gradient(165deg, #0f2438 0%, #0d2a24 100%);
+  border: 1.5px solid rgba(250, 204, 21, 0.55);
+  border-radius: 20px;
+  padding: 22px 18px 18px;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+  animation: xmasModalPop 0.2s ease-out;
+}
+
+@keyframes xmasModalPop {
+  from { transform: scale(0.92); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.xmas-modal-preview {
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 10px;
+  border-radius: 16px;
+  background: rgba(2, 6, 23, 0.6);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+}
+
+.xmas-modal-preview svg {
+  width: 50px;
+  height: 50px;
+}
+
+.xmas-modal-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 900;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.22);
+  border: 1px solid rgba(248, 113, 113, 0.5);
+  color: #fecaca;
+  margin-bottom: 6px;
+}
+
+.xmas-modal-title {
+  font-size: 17px;
+  font-weight: 900;
+  color: #ffffff;
+  margin-bottom: 4px;
+}
+
+.xmas-modal-desc {
+  font-size: 12px;
+  color: #cbd5e1;
+  margin-bottom: 12px;
+}
+
+.xmas-modal-balance {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(2, 6, 23, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 12.5px;
+  color: #e2e8f0;
+  margin-bottom: 8px;
+}
+
+.xmas-modal-balance strong {
+  color: #ffffff;
+  font-weight: 900;
+}
+
+.xmas-modal-balance .balance-arrow {
+  color: var(--xmas-gold);
+  font-weight: 900;
+}
+
+.xmas-modal-balance .after-val {
+  color: #4ade80;
+}
+
+.xmas-modal-subnote {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-bottom: 14px;
+}
+
+.xmas-modal-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 8px;
+}
+
+.btn-xmas-modal-cancel {
+  padding: 11px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(30, 41, 59, 0.85);
+  color: #cbd5e1;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-xmas-modal-confirm {
+  padding: 11px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(250, 204, 21, 0.7);
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(22, 163, 74, 0.4);
 }
 
 /* 토스트 */

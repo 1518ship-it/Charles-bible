@@ -13,7 +13,7 @@
 
   <!-- 스타일시트 -->
   <link rel="stylesheet" href="css/pixel-theme.css?v=12.8">
-  <link rel="stylesheet" href="css/christmas-event.css?v=1.0">
+  <link rel="stylesheet" href="css/christmas-event.css?v=1.1">
 </head>
 <body>
 
@@ -35,7 +35,7 @@
       <div class="admin-test-row">
         <select id="admin-user-select" class="btn-test-action" style="flex: 1; min-width: 140px;" title="테스트할 성도 계정 선택"></select>
         <button type="button" class="btn-test-action" onclick="ChristmasEventApp.adminAddSimChapters(5)">📖 +5장</button>
-        <button type="button" class="btn-test-action" onclick="ChristmasEventApp.adminAddSimPoints(2)">🌿 +2P</button>
+        <button type="button" class="btn-test-action" onclick="ChristmasEventApp.adminAddSimPoints(5)">🌿 +5P</button>
         <button type="button" class="btn-test-action gold" onclick="ChristmasEventApp.adminMaxPreview()">✨ 5단계 풀해금</button>
         <button type="button" class="btn-test-action danger" onclick="ChristmasEventApp.adminResetTree()">🔄 초기화</button>
       </div>
@@ -74,7 +74,7 @@
         <div class="summary-chip-value gold" id="stat-tree-stage">Lv.1</div>
       </div>
       <div class="summary-chip">
-        <div class="summary-chip-label">🎁 장식 포인트</div>
+        <div class="summary-chip-label">🎁 보유 포인트</div>
         <div class="summary-chip-value green" id="stat-deco-points">0P</div>
       </div>
     </section>
@@ -295,6 +295,26 @@
 
   </div>
 
+  <!-- 🔓 파츠 해금 확인 모달 (포인트 소진 안내) -->
+  <div id="xmas-unlock-modal" class="xmas-modal-overlay" style="display: none;" onclick="if(event.target===this) ChristmasEventApp.closeUnlockModal()">
+    <div class="xmas-modal-card">
+      <div class="xmas-modal-preview" id="unlock-modal-preview">🎁</div>
+      <div class="xmas-modal-badge" id="unlock-modal-cost-badge">-0P 소진</div>
+      <h3 class="xmas-modal-title" id="unlock-modal-title">아이템 해금</h3>
+      <p class="xmas-modal-desc" id="unlock-modal-desc">장식 포인트를 사용해 영구 해금합니다.</p>
+      <div class="xmas-modal-balance" id="unlock-modal-balance">
+        <span>현재 보유 <strong>0P</strong></span>
+        <span class="balance-arrow">➔</span>
+        <span>해금 후 <strong class="after-val">0P</strong></span>
+      </div>
+      <div class="xmas-modal-subnote">💡 한 번 해금한 장식은 이후 자유롭게 몇 번이든 꾸밀 수 있어요!</div>
+      <div class="xmas-modal-actions">
+        <button type="button" class="btn-xmas-modal-cancel" onclick="ChristmasEventApp.closeUnlockModal()">취소</button>
+        <button type="button" class="btn-xmas-modal-confirm" id="btn-unlock-modal-confirm" onclick="ChristmasEventApp.confirmUnlockPart()">🔓 해금 & 장착하기</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 토스트 알림 컨테이너 -->
   <div id="xmas-toast" class="xmas-toast"></div>
 
@@ -304,10 +324,10 @@
 
   <!-- 핵심 모듈 로드 -->
   <script src="js/auth.js?v=12.4"></script>
-  <script src="js/storage.js?v=12.3"></script>
-  <script src="js/talent.js?v=12.4"></script>
+  <script src="js/storage.js?v=12.4"></script>
+  <script src="js/talent.js?v=12.5"></script>
   <script src="js/charles-pixel.js?v=12.2"></script>
-  <script src="js/christmas-event.js?v=1.0"></script>
+  <script src="js/christmas-event.js?v=1.1"></script>
 
 </body>
 </html>

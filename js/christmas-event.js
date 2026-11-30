@@ -20,6 +20,7 @@ const ChristmasEventApp = {
   selectedSlot: 0,
   isAdminMode: false,
   simBonus: { extraChapters: 0, extraPoints: 0 },
+  pendingUnlock: null, // { category, partId, part }
   toastTimer: null,
   lastCheerTimes: {},
 
@@ -229,6 +230,82 @@ const ChristmasEventApp = {
     this.renderSlotOverlay();
   },
 
+  // 🔓 포인트 소진 해금 모달 오픈 & 확정 처리
+  openUnlockModal(category, partId, part) {
+    const cost = part.reqPoints || 0;
+    const avail = this.eventStats.availablePoints;
+    if (avail < cost) {
+      this.showToast(`🔒 장식 포인트가 부족해요! (필요 ${cost}P / 현재 보유 ${avail}P)`);
+      return;
+    }
+
+    this.pendingUnlock = { category, partId, part };
+
+    const modal = document.getElementById('xmas-unlock-modal');
+    const previewEl = document.getElementById('unlock-modal-preview');
+    const badgeEl = document.getElementById('unlock-modal-cost-badge');
+    const titleEl = document.getElementById('unlock-modal-title');
+    const descEl = document.getElementById('unlock-modal-desc');
+    const balEl = document.getElementById('unlock-modal-balance');
+    const btnEl = document.getElementById('btn-unlock-modal-confirm');
+
+    if (previewEl) {
+      if ((category === 'ornament' || category === 'topper') && typeof getChristmasPartIconSvg === 'function') {
+        previewEl.innerHTML = getChristmasPartIconSvg(category, partId);
+      } else {
+        previewEl.textContent = part.icon || '🎁';
+      }
+    }
+    if (badgeEl) badgeEl.textContent = `-${cost}P 소진`;
+    if (titleEl) titleEl.textContent = `${part.name} 해금`;
+    if (descEl) descEl.textContent = part.desc || '포인트를 사용해 이 장식을 영구 해금합니다.';
+    if (balEl) {
+      balEl.innerHTML = `
+        <span>현재 보유 <strong>${avail}P</strong></span>
+        <span class="balance-arrow">➔</span>
+        <span>해금 후 <strong class="after-val">${avail - cost}P</strong></span>
+      `;
+    }
+    if (btnEl) btnEl.textContent = `🔓 ${cost}P로 해금 & 장착`;
+    if (modal) modal.style.display = 'flex';
+  },
+
+  closeUnlockModal() {
+    this.pendingUnlock = null;
+    const modal = document.getElementById('xmas-unlock-modal');
+    if (modal) modal.style.display = 'none';
+  },
+
+  confirmUnlockPart() {
+    if (!this.pendingUnlock) return;
+    const { category, partId, part } = this.pendingUnlock;
+    const res = TalentService.unlockChristmasPart(category, partId, this.simBonus);
+    this.closeUnlockModal();
+
+    if (!res || !res.success) {
+      this.showToast((res && res.error) || '포인트가 부족해 해금할 수 없어요.');
+      return;
+    }
+
+    // 해금 완료 즉시 해당 파츠를 트리에 자동 장착!
+    const cfg = TalentService.getChristmasTreeConfig();
+    if (category === 'ornament') {
+      cfg.slots[this.selectedSlot] = partId;
+    } else if (category === 'garland') {
+      cfg.garland = partId;
+    } else if (category === 'topper') {
+      cfg.topper = partId;
+    } else if (category === 'pot') {
+      cfg.pot = partId;
+    }
+    TalentService.saveChristmasTreeConfig(cfg, true);
+
+    this.refreshState();
+    this.renderAll();
+    this.spawnCelebrationBurst();
+    this.showToast(`🎉 [${part.name}] 해금 및 장착 완료! (-${res.spent}P · 남은 포인트 ${this.eventStats.availablePoints}P)`);
+  },
+
   selectOrnament(ornId) {
     const part = CHRISTMAS_TREE_PARTS.ornaments[ornId];
     if (!part) return;
@@ -237,8 +314,10 @@ const ChristmasEventApp = {
       this.showToast('🌱 2단계(12월 통독 5장)부터 오너먼트를 매달 수 있어요!');
       return;
     }
-    if (this.eventStats.totalPoints < part.reqPoints) {
-      this.showToast(`🔒 장식 포인트 ${part.reqPoints}P가 필요해요! (양떼목장 친구 응원 +1P)`);
+
+    const isUnlocked = TalentService.isChristmasPartUnlocked(this.treeConfig, 'ornament', ornId, part.reqPoints);
+    if (!isUnlocked) {
+      this.openUnlockModal('ornament', ornId, part);
       return;
     }
 
@@ -268,8 +347,9 @@ const ChristmasEventApp = {
       this.showToast(`🔒 전구 가랜드는 ${part.reqStage}단계(12장)부터 사용할 수 있어요!`);
       return;
     }
-    if (this.eventStats.totalPoints < part.reqPoints) {
-      this.showToast(`🔒 장식 포인트 ${part.reqPoints}P가 필요해요!`);
+    const isUnlocked = TalentService.isChristmasPartUnlocked(this.treeConfig, 'garland', garlandId, part.reqPoints);
+    if (!isUnlocked) {
+      this.openUnlockModal('garland', garlandId, part);
       return;
     }
     this.treeConfig.garland = garlandId;
@@ -287,8 +367,9 @@ const ChristmasEventApp = {
       this.showToast(`🔒 꼭대기 장식은 영광의 ${part.reqStage}단계(35장)에 해금돼요!`);
       return;
     }
-    if (this.eventStats.totalPoints < part.reqPoints) {
-      this.showToast(`🔒 장식 포인트 ${part.reqPoints}P가 필요해요!`);
+    const isUnlocked = TalentService.isChristmasPartUnlocked(this.treeConfig, 'topper', topperId, part.reqPoints);
+    if (!isUnlocked) {
+      this.openUnlockModal('topper', topperId, part);
       return;
     }
     this.treeConfig.topper = topperId;
@@ -306,8 +387,9 @@ const ChristmasEventApp = {
       this.showToast(`🔒 [${part.name}]은(는) ${part.reqStage}단계(22장)부터 해금돼요!`);
       return;
     }
-    if (this.eventStats.totalPoints < part.reqPoints) {
-      this.showToast(`🔒 장식 포인트 ${part.reqPoints}P가 필요해요!`);
+    const isUnlocked = TalentService.isChristmasPartUnlocked(this.treeConfig, 'pot', potId, part.reqPoints);
+    if (!isUnlocked) {
+      this.openUnlockModal('pot', potId, part);
       return;
     }
     this.treeConfig.pot = potId;
@@ -330,15 +412,21 @@ const ChristmasEventApp = {
     this.simBonus.extraPoints += delta;
     this.refreshState();
     this.renderAll();
-    this.showToast(`🧪 테스트 장식 포인트 +${delta}P 적용! (현재 ${this.eventStats.totalPoints}P)`);
+    this.showToast(`🧪 테스트 장식 포인트 +${delta}P 적용! (현재 보유 ${this.eventStats.availablePoints}P)`);
   },
 
   adminMaxPreview() {
     this.simBonus.extraChapters = Math.max(this.simBonus.extraChapters, 35);
-    this.simBonus.extraPoints = Math.max(this.simBonus.extraPoints, 10);
+    this.simBonus.extraPoints = Math.max(this.simBonus.extraPoints, 70);
     const cfg = TalentService.getChristmasTreeConfig();
     cfg.planted = true;
     cfg.stage = 5;
+    // 데모 배치에 쓰이는 기본 파츠 해금 반영 (남은 포인트로 다른 아이템 해금/차감도 바로 테스트 가능!)
+    const demoParts = [
+      'ornament:candy_cane', 'ornament:sock', 'ornament:gold_bell', 'ornament:gingerbread', 'ornament:mini_charles',
+      'garland:rainbow', 'pot:gifts'
+    ];
+    cfg.unlockedParts = Array.from(new Set([...(cfg.unlockedParts || []), ...demoParts]));
     if (cfg.slots.every(s => !s)) {
       cfg.slots = ['red_ball', 'gold_ball', 'candy_cane', 'sock', 'gold_bell', 'gingerbread', 'red_ball', 'mini_charles'];
     }
@@ -349,7 +437,7 @@ const ChristmasEventApp = {
     this.refreshState();
     this.renderAll();
     this.spawnCelebrationBurst();
-    this.showToast('✨ [관리자 테스트] 5단계 풀해금 & 10P 미리보기가 활성화되었어요!');
+    this.showToast(`✨ [관리자 테스트] 5단계 풀해금 활성화! (남은 테스트 포인트 ${this.eventStats.availablePoints}P)`);
     this.loadForestGallery();
   },
 
@@ -551,7 +639,7 @@ const ChristmasEventApp = {
     const breakEl = document.getElementById('point-breakdown');
     if (breakEl) {
       const extraTxt = this.eventStats.extraPoints > 0 ? ` + 테스트 ${this.eventStats.extraPoints}P` : '';
-      breakEl.textContent = `현재 누적 ${this.eventStats.totalPoints}P (친구 응원 ${this.eventStats.cheerPoints}P + 통독 보너스 ${this.eventStats.bonusReadPoints}P${extraTxt})`;
+      breakEl.textContent = `보유 ${this.eventStats.availablePoints}P · 총 획득 ${this.eventStats.totalEarnedPoints}P · 사용 ${this.eventStats.spentPoints}P (응원 ${this.eventStats.cheerPoints}P + 통독 ${this.eventStats.bonusReadPoints}P${extraTxt})`;
     }
   },
 
@@ -562,7 +650,7 @@ const ChristmasEventApp = {
     if (countEl) countEl.textContent = String(unlockedCount);
 
     const ptEl = document.getElementById('ornament-points-chip');
-    if (ptEl) ptEl.textContent = `내 포인트 ${this.eventStats.totalPoints}P`;
+    if (ptEl) ptEl.textContent = `보유 포인트 ${this.eventStats.availablePoints}P`;
 
     // 8슬롯 선택 칩
     const pillsEl = document.getElementById('ornament-slot-pills');
@@ -583,22 +671,32 @@ const ChristmasEventApp = {
       }).join('');
     }
 
-    // 7종 오너먼트 팔레트
+    // 7종 오너먼트 팔레트 (해금 시 포인트 소진 반영)
     const gridEl = document.getElementById('ornament-palette-grid');
     if (gridEl) {
       const currentOrnId = this.treeConfig.slots[this.selectedSlot];
+      const avail = this.eventStats.availablePoints;
       gridEl.innerHTML = Object.values(CHRISTMAS_TREE_PARTS.ornaments).map(part => {
-        const locked = this.eventStats.totalPoints < part.reqPoints || unlockedCount === 0;
-        const active = !locked && currentOrnId === part.id;
+        const isUnlocked = TalentService.isChristmasPartUnlocked(this.treeConfig, 'ornament', part.id, part.reqPoints);
+        const canAfford = avail >= part.reqPoints;
+        const stageBlocked = unlockedCount === 0;
+        const locked = stageBlocked || (!isUnlocked && !canAfford);
+        const canUnlock = !stageBlocked && !isUnlocked && canAfford;
+        const active = !stageBlocked && isUnlocked && currentOrnId === part.id;
         const previewSvg = (typeof getChristmasPartIconSvg === 'function')
           ? getChristmasPartIconSvg('ornament', part.id)
           : part.icon;
-        const badgeText = unlockedCount === 0
-          ? 'Lv.2 개방'
-          : (this.eventStats.totalPoints < part.reqPoints ? `🔒 ${part.reqPoints}P` : (active ? '✓ 장착 중' : (part.reqPoints === 0 ? '기본 제공' : `${part.reqPoints}P 해금`)));
+
+        let badgeText = '기본 제공';
+        if (stageBlocked) badgeText = 'Lv.2 개방';
+        else if (active) badgeText = '✓ 장착 중';
+        else if (isUnlocked) badgeText = part.reqPoints === 0 ? '기본 제공' : '보유 중';
+        else if (canUnlock) badgeText = `🔓 ${part.reqPoints}P 해금`;
+        else badgeText = `🔒 ${part.reqPoints}P 필요`;
+
         return `
           <button type="button"
-                  class="part-card ${locked ? 'locked' : ''} ${active ? 'active' : ''}"
+                  class="part-card ${locked ? 'locked' : ''} ${canUnlock ? 'can-unlock' : ''} ${active ? 'active' : ''}"
                   onclick="ChristmasEventApp.selectOrnament('${part.id}')">
             <div class="part-preview-box">${previewSvg}</div>
             <div class="part-name">${part.name}</div>
@@ -611,7 +709,7 @@ const ChristmasEventApp = {
 
   renderTopperAndGarlandPanel() {
     const stage = this.treeConfig.stage;
-    const pts = this.eventStats.totalPoints;
+    const avail = this.eventStats.availablePoints;
 
     const gBadge = document.getElementById('garland-stage-badge');
     if (gBadge) {
@@ -622,14 +720,23 @@ const ChristmasEventApp = {
     const gGrid = document.getElementById('garland-palette-grid');
     if (gGrid) {
       gGrid.innerHTML = Object.values(CHRISTMAS_TREE_PARTS.garlands).map(part => {
-        const locked = stage < part.reqStage || pts < part.reqPoints;
-        const active = !locked && this.treeConfig.garland === part.id;
-        let reqText = active ? '✓ 적용 중' : (part.reqPoints === 0 ? '기본 제공' : `${part.reqPoints}P 해금`);
-        if (stage < part.reqStage) reqText = `🔒 Lv.${part.reqStage} 필요`;
-        else if (pts < part.reqPoints) reqText = `🔒 ${part.reqPoints}P 필요`;
+        const stageBlocked = stage < part.reqStage;
+        const isUnlocked = TalentService.isChristmasPartUnlocked(this.treeConfig, 'garland', part.id, part.reqPoints);
+        const canAfford = avail >= part.reqPoints;
+        const locked = stageBlocked || (!isUnlocked && !canAfford);
+        const canUnlock = !stageBlocked && !isUnlocked && canAfford;
+        const active = !stageBlocked && isUnlocked && this.treeConfig.garland === part.id;
+
+        let reqText = '기본 제공';
+        if (stageBlocked) reqText = `🔒 Lv.${part.reqStage} 필요`;
+        else if (active) reqText = '✓ 적용 중';
+        else if (isUnlocked) reqText = part.reqPoints === 0 ? '기본 제공' : '보유 중';
+        else if (canUnlock) reqText = `🔓 ${part.reqPoints}P 해금`;
+        else reqText = `🔒 ${part.reqPoints}P 필요`;
+
         return `
           <button type="button"
-                  class="part-card ${locked ? 'locked' : ''} ${active ? 'active' : ''}"
+                  class="part-card ${locked ? 'locked' : ''} ${canUnlock ? 'can-unlock' : ''} ${active ? 'active' : ''}"
                   onclick="ChristmasEventApp.selectGarland('${part.id}')">
             <div class="part-preview-box">${part.icon}</div>
             <div class="part-name">${part.name}</div>
@@ -648,17 +755,26 @@ const ChristmasEventApp = {
     const tGrid = document.getElementById('topper-palette-grid');
     if (tGrid) {
       tGrid.innerHTML = Object.values(CHRISTMAS_TREE_PARTS.toppers).map(part => {
-        const locked = stage < part.reqStage || pts < part.reqPoints;
-        const active = !locked && this.treeConfig.topper === part.id;
+        const stageBlocked = stage < part.reqStage;
+        const isUnlocked = TalentService.isChristmasPartUnlocked(this.treeConfig, 'topper', part.id, part.reqPoints);
+        const canAfford = avail >= part.reqPoints;
+        const locked = stageBlocked || (!isUnlocked && !canAfford);
+        const canUnlock = !stageBlocked && !isUnlocked && canAfford;
+        const active = !stageBlocked && isUnlocked && this.treeConfig.topper === part.id;
         const previewSvg = (typeof getChristmasPartIconSvg === 'function')
           ? getChristmasPartIconSvg('topper', part.id)
           : part.icon;
-        let reqText = active ? '✓ 적용 중' : (part.reqPoints === 0 ? '기본 제공' : `${part.reqPoints}P 해금`);
-        if (stage < part.reqStage) reqText = `🔒 Lv.${part.reqStage} 필요`;
-        else if (pts < part.reqPoints) reqText = `🔒 ${part.reqPoints}P 필요`;
+
+        let reqText = '기본 제공';
+        if (stageBlocked) reqText = `🔒 Lv.${part.reqStage} 필요`;
+        else if (active) reqText = '✓ 적용 중';
+        else if (isUnlocked) reqText = part.reqPoints === 0 ? '기본 제공' : '보유 중';
+        else if (canUnlock) reqText = `🔓 ${part.reqPoints}P 해금`;
+        else reqText = `🔒 ${part.reqPoints}P 필요`;
+
         return `
           <button type="button"
-                  class="part-card ${locked ? 'locked' : ''} ${active ? 'active' : ''}"
+                  class="part-card ${locked ? 'locked' : ''} ${canUnlock ? 'can-unlock' : ''} ${active ? 'active' : ''}"
                   onclick="ChristmasEventApp.selectTopper('${part.id}')">
             <div class="part-preview-box">${previewSvg}</div>
             <div class="part-name">${part.name}</div>
@@ -671,7 +787,7 @@ const ChristmasEventApp = {
 
   renderPotPanel() {
     const stage = this.treeConfig.stage;
-    const pts = this.eventStats.totalPoints;
+    const avail = this.eventStats.availablePoints;
 
     const pBadge = document.getElementById('pot-stage-badge');
     if (pBadge) {
@@ -682,14 +798,23 @@ const ChristmasEventApp = {
     const pGrid = document.getElementById('pot-palette-grid');
     if (pGrid) {
       pGrid.innerHTML = Object.values(CHRISTMAS_TREE_PARTS.pots).map(part => {
-        const locked = stage < part.reqStage || pts < part.reqPoints;
-        const active = !locked && this.treeConfig.pot === part.id;
-        let reqText = active ? '✓ 적용 중' : (part.reqPoints === 0 ? '기본 제공' : `${part.reqPoints}P 해금`);
-        if (stage < part.reqStage) reqText = `🔒 Lv.${part.reqStage} 필요`;
-        else if (pts < part.reqPoints) reqText = `🔒 ${part.reqPoints}P 필요`;
+        const stageBlocked = stage < part.reqStage;
+        const isUnlocked = TalentService.isChristmasPartUnlocked(this.treeConfig, 'pot', part.id, part.reqPoints);
+        const canAfford = avail >= part.reqPoints;
+        const locked = stageBlocked || (!isUnlocked && !canAfford);
+        const canUnlock = !stageBlocked && !isUnlocked && canAfford;
+        const active = !stageBlocked && isUnlocked && this.treeConfig.pot === part.id;
+
+        let reqText = '기본 제공';
+        if (stageBlocked) reqText = `🔒 Lv.${part.reqStage} 필요`;
+        else if (active) reqText = '✓ 적용 중';
+        else if (isUnlocked) reqText = part.reqPoints === 0 ? '기본 제공' : '보유 중';
+        else if (canUnlock) reqText = `🔓 ${part.reqPoints}P 해금`;
+        else reqText = `🔒 ${part.reqPoints}P 필요`;
+
         return `
           <button type="button"
-                  class="part-card ${locked ? 'locked' : ''} ${active ? 'active' : ''}"
+                  class="part-card ${locked ? 'locked' : ''} ${canUnlock ? 'can-unlock' : ''} ${active ? 'active' : ''}"
                   onclick="ChristmasEventApp.selectPot('${part.id}')">
             <div class="part-preview-box">${part.icon}</div>
             <div class="part-name">${part.name}</div>

@@ -1019,6 +1019,10 @@ const StorageService = {
             ...(Array.isArray(remoteTree && remoteTree.cheerLog) ? remoteTree.cheerLog : []),
             ...(Array.isArray(localTree && localTree.cheerLog) ? localTree.cheerLog : [])
           ]));
+          const mergedUnlockedParts = Array.from(new Set([
+            ...(Array.isArray(remoteTree && remoteTree.unlockedParts) ? remoteTree.unlockedParts : []),
+            ...(Array.isArray(localTree && localTree.unlockedParts) ? localTree.unlockedParts : [])
+          ]));
           const mergedTree = {
             planted: !!((remoteTree && remoteTree.planted) || (localTree && localTree.planted)),
             stage: Math.max(
@@ -1030,6 +1034,7 @@ const StorageService = {
             pot: (primary && primary.pot) || 'wood',
             slots: Array.isArray(primary && primary.slots) ? primary.slots.slice(0, 8) : [null, null, null, null, null, null, null, null],
             cheerLog: mergedCheerLog,
+            unlockedParts: mergedUnlockedParts,
             updated_at: (primary && primary.updated_at) || new Date().toISOString()
           };
           while (mergedTree.slots.length < 8) mergedTree.slots.push(null);

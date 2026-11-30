@@ -1423,7 +1423,8 @@ const TalentService = {
       garland: 'warm',
       pot: 'wood',
       slots: [null, null, null, null, null, null, null, null],
-      cheerLog: [], // ['YYYY-MM-DD_targetUserId', ...]
+      cheerLog: [],      // ['YYYY-MM-DD_targetUserId', ...]
+      unlockedParts: [], // ['ornament:candy_cane', 'garland:rainbow', 'pot:gifts', 'topper:angel', ...]
       updated_at: null
     };
   },
@@ -1441,7 +1442,78 @@ const TalentService = {
       pot: raw.pot || 'wood',
       slots,
       cheerLog: Array.isArray(raw.cheerLog) ? Array.from(new Set(raw.cheerLog.filter(Boolean))) : [],
+      unlockedParts: Array.isArray(raw.unlockedParts) ? Array.from(new Set(raw.unlockedParts.filter(Boolean))) : [],
       updated_at: raw.updated_at || null
+    };
+  },
+
+  // 크리스마스 파츠별 해금 비용 조회 (charles-pixel.js와 100% 일치 + 독립 폴백 테이블)
+  getChristmasPartCost(partKey) {
+    if (!partKey || typeof partKey !== 'string' || !partKey.includes(':')) return 0;
+    const [cat, id] = partKey.split(':');
+    const fallbackCosts = {
+      ornament: { red_ball: 0, gold_ball: 0, candy_cane: 1, sock: 2, gold_bell: 4, gingerbread: 8, mini_charles: 10 },
+      garland:  { none: 0, warm: 0, rainbow: 3, ice: 8 },
+      pot:      { wood: 0, red_pot: 0, gifts: 6 },
+      topper:   { star: 0, ribbon: 6, cross: 10, angel: 10 }
+    };
+    const catMap = { ornament: 'ornaments', garland: 'garlands', pot: 'pots', topper: 'toppers' };
+    if (typeof CHRISTMAS_TREE_PARTS !== 'undefined' && catMap[cat] && CHRISTMAS_TREE_PARTS[catMap[cat]] && CHRISTMAS_TREE_PARTS[catMap[cat]][id]) {
+      return Math.max(0, Number(CHRISTMAS_TREE_PARTS[catMap[cat]][id].reqPoints) || 0);
+    }
+    return (fallbackCosts[cat] && fallbackCosts[cat][id]) ? fallbackCosts[cat][id] : 0;
+  },
+
+  // 특정 파츠가 이미 해금되었는지 판정 (0P 기본 파츠는 항상 해금)
+  isChristmasPartUnlocked(cfg, category, partId, reqPoints = null) {
+    const cost = (reqPoints !== null && reqPoints !== undefined)
+      ? Math.max(0, Number(reqPoints) || 0)
+      : this.getChristmasPartCost(`${category}:${partId}`);
+    if (cost <= 0) return true;
+    const list = (cfg && Array.isArray(cfg.unlockedParts)) ? cfg.unlockedParts : [];
+    return list.includes(`${category}:${partId}`);
+  },
+
+  // 해금된 파츠들로부터 총 사용(소진) 포인트 결정론적 계산
+  getChristmasSpentPoints(cfg) {
+    const list = (cfg && Array.isArray(cfg.unlockedParts)) ? Array.from(new Set(cfg.unlockedParts)) : [];
+    let spent = 0;
+    for (const key of list) {
+      spent += this.getChristmasPartCost(key);
+    }
+    return spent;
+  },
+
+  // 포인트를 소진하여 파츠 영구 해금 실행
+  unlockChristmasPart(category, partId, simBonus = null) {
+    const partKey = `${category}:${partId}`;
+    const cost = this.getChristmasPartCost(partKey);
+    const cfg = this.getChristmasTreeConfig();
+
+    if (cost <= 0 || this.isChristmasPartUnlocked(cfg, category, partId, cost)) {
+      const stats = this.getChristmasEventStats(null, cfg, simBonus);
+      return { success: true, alreadyUnlocked: true, spent: 0, remainingPoints: stats.availablePoints, cfg };
+    }
+
+    const stats = this.getChristmasEventStats(null, cfg, simBonus);
+    if (stats.availablePoints < cost) {
+      return {
+        success: false,
+        error: `장식 포인트가 부족해요! (필요 ${cost}P / 보유 ${stats.availablePoints}P)`,
+        needed: cost,
+        available: stats.availablePoints
+      };
+    }
+
+    cfg.unlockedParts = Array.from(new Set([...(cfg.unlockedParts || []), partKey]));
+    const saved = this.saveChristmasTreeConfig(cfg, true);
+    const nextStats = this.getChristmasEventStats(null, saved, simBonus);
+    return {
+      success: true,
+      alreadyUnlocked: false,
+      spent: cost,
+      remainingPoints: nextStats.availablePoints,
+      cfg: saved
     };
   },
 
@@ -1541,7 +1613,9 @@ const TalentService = {
 
     const todayCheerCount = perDateSet[todayStr] ? perDateSet[todayStr].size : 0;
     const bonusReadPoints = Math.floor(effectiveChapters / CHRISTMAS_EVENT_CONFIG.chaptersPerBonusPoint);
-    const totalPoints = cheerPoints + bonusReadPoints + extraPoints;
+    const totalEarnedPoints = cheerPoints + bonusReadPoints + extraPoints;
+    const spentPoints = this.getChristmasSpentPoints(cfg);
+    const availablePoints = Math.max(0, totalEarnedPoints - spentPoints);
 
     return {
       startDate: CHRISTMAS_EVENT_CONFIG.startDate,
@@ -1556,7 +1630,10 @@ const TalentService = {
       cheerPoints,
       bonusReadPoints,
       extraPoints,
-      totalPoints,
+      totalEarnedPoints,
+      spentPoints,
+      availablePoints,
+      totalPoints: availablePoints,
       todayCheerCount,
       dailyCheerCap: CHRISTMAS_EVENT_CONFIG.dailyCheerCap
     };
