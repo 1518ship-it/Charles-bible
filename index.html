@@ -27,7 +27,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Pretendard & Minimal Theme -->
-  <link rel="stylesheet" href="css/pixel-theme.css?v=14.1">
+  <link rel="stylesheet" href="css/pixel-theme.css?v=14.2">
 </head>
 
 <body>
@@ -1387,8 +1387,17 @@
           </div>
 
           <div id="section-verse-cards" class="modal-section-content" style="display: none;">
+            <!-- 말씀 카드함 소분류 탭: 받은 편지 vs 보낸 편지 -->
+            <div class="cards-sub-tabs" role="tablist">
+              <button type="button" class="cards-sub-tab active" data-cards-sub="received" onclick="App.switchCardsSubTab('received')">
+                📥 받은 편지 <span id="cards-received-count" class="cards-sub-badge">0</span>
+              </button>
+              <button type="button" class="cards-sub-tab" data-cards-sub="sent" onclick="App.switchCardsSubTab('sent')">
+                📤 보낸 편지 <span id="cards-sent-count" class="cards-sub-badge">0</span>
+              </button>
+            </div>
             <div id="saved-verse-cards-list" class="saved-verse-cards-list">
-              <!-- 저장된 말씀 카드 보관함 렌더링 -->
+              <!-- 접힌 도트 편지봉투 리스트 렌더링 -->
             </div>
           </div>
         </div>
@@ -2376,11 +2385,11 @@
   <script src="data/bible-nt-bundle.js?v=9.0"></script>
   <script src="js/bible-data.js?v=9.0"></script>
   <script src="js/bible-notes.js?v=9.0"></script>
-  <script src="js/charles-pixel.js?v=13.0"></script>
+  <script src="js/charles-pixel.js?v=13.1"></script>
   <script src="js/auth.js?v=12.4"></script>
-  <script src="js/storage.js?v=12.5"></script>
+  <script src="js/storage.js?v=12.6"></script>
   <script src="js/talent.js?v=12.8"></script>
-  <script src="js/app.js?v=14.1"></script>
+  <script src="js/app.js?v=14.2"></script>
 
 </body>
 

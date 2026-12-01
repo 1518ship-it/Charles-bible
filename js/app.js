@@ -4615,12 +4615,23 @@ const App = {
   deleteCurrentDetailMessage() {
     if (!this.currentDetailMessage) return;
     if (this.currentDetailMessage.isSavedCardView) {
-      if (typeof StorageService !== 'undefined' && StorageService.deleteSavedVerseCard) {
-        StorageService.deleteSavedVerseCard(this.currentDetailMessage.id);
+      if (this.currentDetailMessage.savedCardMode === 'sent') {
+        if (typeof StorageService !== 'undefined' && StorageService.deleteSentVerseCard) {
+          StorageService.deleteSentVerseCard(this.currentDetailMessage.id);
+        }
+        this.closeMessageDetail(true);
+        this.switchInboxTab('cards');
+        this.switchCardsSubTab('sent');
+        this.showToast('보낸 편지함에서 말씀 카드를 삭제했습니다.');
+      } else {
+        if (typeof StorageService !== 'undefined' && StorageService.deleteSavedVerseCard) {
+          StorageService.deleteSavedVerseCard(this.currentDetailMessage.id);
+        }
+        this.closeMessageDetail(true);
+        this.switchInboxTab('cards');
+        this.switchCardsSubTab('received');
+        this.showToast('보관함에서 말씀 카드를 삭제했습니다.');
       }
-      this.closeMessageDetail(true);
-      this.switchInboxTab('cards');
-      this.showToast('보관함에서 말씀 카드를 삭제했습니다.');
       return;
     }
     if (this.currentDetailMessage.isSystem) {
@@ -6151,7 +6162,16 @@ const App = {
       });
     }
 
-    // 3) 12월 크리스마스 트리 이벤트 장식 포인트 연동 (+1P, 하루 최대 3명 합산)
+    // 3) 보낸 편지함에 자동 기록 (클라우드 동기화)
+    if (typeof StorageService !== 'undefined' && StorageService.saveSentVerseCard) {
+      StorageService.saveSentVerseCard({
+        ...cardPayload,
+        recipientId: String(recipientId),
+        recipientName: String(recipientName)
+      });
+    }
+
+    // 4) 12월 크리스마스 트리 이벤트 장식 포인트 연동 (+1P, 하루 최대 3명 합산)
     let xmasBonusText = '';
     if (typeof TalentService !== 'undefined' && TalentService.recordCheerForChristmas) {
       const xmasRes = TalentService.recordCheerForChristmas(recipientId);
@@ -6168,6 +6188,8 @@ const App = {
     this.showToast(`💌 ${recipientName}님께 ${refLabel} 말씀 카드를 보냈어요!${costNotice}${xmasBonusText}`);
   },
 
+  _activeCardsSubTab: 'received',
+
   // 쪽지함 서브 탭 전환 (전체 소식 vs 말씀 카드 보관함)
   switchInboxTab(tab) {
     document.querySelectorAll('.msg-inbox-tab').forEach(btn => {
@@ -6182,41 +6204,75 @@ const App = {
     }
   },
 
+  // 말씀 카드함 소분류 탭 전환 (📥 받은 편지 vs 📤 보낸 편지)
+  switchCardsSubTab(sub) {
+    this._activeCardsSubTab = (sub === 'sent') ? 'sent' : 'received';
+    document.querySelectorAll('.cards-sub-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.cardsSub === this._activeCardsSubTab);
+    });
+    this.renderSavedVerseCards();
+  },
+
   renderSavedVerseCards() {
     const listEl = document.getElementById('saved-verse-cards-list');
     const badgeEl = document.getElementById('inbox-saved-cards-count');
+    const recBadge = document.getElementById('cards-received-count');
+    const sentBadge = document.getElementById('cards-sent-count');
     if (!listEl) return;
 
-    const cards = (typeof StorageService !== 'undefined' && StorageService.getSavedVerseCards)
+    const receivedCards = (typeof StorageService !== 'undefined' && StorageService.getSavedVerseCards)
       ? StorageService.getSavedVerseCards()
       : [];
-    if (badgeEl) badgeEl.textContent = String(cards.length);
+    const sentCards = (typeof StorageService !== 'undefined' && StorageService.getSentVerseCards)
+      ? StorageService.getSentVerseCards()
+      : [];
+
+    if (badgeEl) badgeEl.textContent = String(receivedCards.length);
+    if (recBadge) recBadge.textContent = String(receivedCards.length);
+    if (sentBadge) sentBadge.textContent = String(sentCards.length);
+
+    const mode = this._activeCardsSubTab === 'sent' ? 'sent' : 'received';
+    const cards = mode === 'sent' ? sentCards : receivedCards;
 
     if (cards.length === 0) {
-      listEl.innerHTML = `
-        <div style="text-align: center; color: var(--text-muted); padding: 38px 14px; font-size: 13px; line-height: 1.65;">
-          아직 보관함에 저장된 말씀 카드가 없어요 💌<br>
-          친구가 보낸 말씀 카드를 열고 <strong>[🔖 카드 저장]</strong>을 누르면<br>
-          이곳에 소중히 영구 보관됩니다!
-        </div>
-      `;
+      if (mode === 'sent') {
+        listEl.innerHTML = `
+          <div style="text-align: center; color: var(--text-muted); padding: 38px 14px; font-size: 13px; line-height: 1.65;">
+            아직 보낸 말씀 편지가 없어요 📤<br>
+            성경 구절을 누르거나 양떼목장 친구 프로필에서<br>
+            따뜻한 <strong>말씀 카드</strong>를 선물해 보세요!
+          </div>
+        `;
+      } else {
+        listEl.innerHTML = `
+          <div style="text-align: center; color: var(--text-muted); padding: 38px 14px; font-size: 13px; line-height: 1.65;">
+            아직 보관함에 저장된 받은 편지가 없어요 💌<br>
+            친구가 보낸 말씀 편지를 열고 <strong>[🔖 카드 저장]</strong>을 누르면<br>
+            접힌 편지봉투로 소중히 보관됩니다!
+          </div>
+        `;
+      }
       return;
     }
 
     listEl.innerHTML = cards.map(c => {
       const safeId = this._escapeHtmlSafe(c.id);
+      const envHtml = (typeof buildFoldedVerseEnvelopeHtml === 'function')
+        ? buildFoldedVerseEnvelopeHtml(c, mode)
+        : this.buildVerseCardHtml(c);
       return `
-        <div class="saved-verse-card-item" onclick="App.openSavedVerseCardDetail('${safeId}')">
-          ${this.buildVerseCardHtml(c)}
+        <div class="saved-verse-card-item" onclick="App.openSavedVerseCardDetail('${safeId}', '${mode}')">
+          ${envHtml}
         </div>
       `;
     }).join('');
   },
 
-  openSavedVerseCardDetail(cardId) {
-    const cards = (typeof StorageService !== 'undefined' && StorageService.getSavedVerseCards)
-      ? StorageService.getSavedVerseCards()
-      : [];
+  openSavedVerseCardDetail(cardId, mode = 'received') {
+    const isSent = mode === 'sent';
+    const cards = isSent
+      ? ((typeof StorageService !== 'undefined' && StorageService.getSentVerseCards) ? StorageService.getSentVerseCards() : [])
+      : ((typeof StorageService !== 'undefined' && StorageService.getSavedVerseCards) ? StorageService.getSavedVerseCards() : []);
     const card = cards.find(c => String(c.id) === String(cardId));
     if (!card) return;
 
@@ -6233,6 +6289,7 @@ const App = {
       id: card.id,
       isSystem: true,
       isSavedCardView: true,
+      savedCardMode: mode,
       isVerseGift: true,
       verseGift: card,
       title: `${card.bookName} ${card.chapter}:${card.verse}`,
@@ -6240,9 +6297,13 @@ const App = {
       time: dateStr
     };
 
+    const headerBadge = isSent
+      ? `📤 보낸 말씀 편지 · To. ${this._escapeHtmlSafe(card.recipientName || '지체')}`
+      : '🔖 받은 말씀 편지';
+
     contentEl.innerHTML = `
       <div style="margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
-        <span class="notif-badge badge-verse-gift">🔖 보관된 말씀 카드</span>
+        <span class="notif-badge badge-verse-gift">${headerBadge}</span>
         <span style="font-size: 11.5px; color: var(--text-muted, #71717a);">${dateStr}</span>
       </div>
       ${this.buildVerseCardHtml(card)}
@@ -6254,11 +6315,23 @@ const App = {
     const replyCardBtn = document.getElementById('btn-reply-verse-card');
     const readBibleBtn = document.getElementById('btn-go-read-bible');
     if (saveCardBtn) {
-      saveCardBtn.style.display = 'inline-flex';
-      saveCardBtn.classList.add('saved');
-      saveCardBtn.textContent = '✅ 저장됨';
+      if (isSent) {
+        saveCardBtn.style.display = 'none';
+      } else {
+        saveCardBtn.style.display = 'inline-flex';
+        saveCardBtn.classList.add('saved');
+        saveCardBtn.textContent = '✅ 저장됨';
+      }
     }
-    if (replyCardBtn) replyCardBtn.style.display = card.senderId ? 'inline-flex' : 'none';
+    if (replyCardBtn) {
+      if (isSent) {
+        replyCardBtn.style.display = card.recipientId ? 'inline-flex' : 'none';
+        replyCardBtn.textContent = '💌 또 보내기';
+      } else {
+        replyCardBtn.style.display = card.senderId ? 'inline-flex' : 'none';
+        replyCardBtn.textContent = '💌 답장';
+      }
+    }
     if (readBibleBtn) readBibleBtn.textContent = `📖 ${card.bookName} ${card.chapter}장 읽기`;
 
     if (listOverlay) listOverlay.style.display = 'none';
@@ -6294,9 +6367,10 @@ const App = {
   replyToCurrentVerseCard() {
     if (!this.currentDetailMessage || !this.currentDetailMessage.verseGift) return;
     const vg = this.currentDetailMessage.verseGift;
+    const isSent = this.currentDetailMessage.savedCardMode === 'sent';
     this.openSendVerseModal({
-      recipientId: vg.senderId,
-      recipientName: vg.senderName
+      recipientId: isSent ? vg.recipientId : vg.senderId,
+      recipientName: isSent ? vg.recipientName : vg.senderName
     });
   },
 

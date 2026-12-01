@@ -654,6 +654,7 @@ const StorageService = {
         quest_claims: typeof TalentService !== 'undefined' ? TalentService.getClaimedRecord() : JSON.parse(localStorage.getItem(this.getUserKey('quest_claims')) || '{}'),
         christmas_tree: christmasTreeData,
         verse_cards: this.getSavedVerseCards ? this.getSavedVerseCards() : [],
+        sent_verse_cards: this.getSentVerseCards ? this.getSentVerseCards() : [],
         updated_at: localStorage.getItem(this.getUserKey('talents_updated_at')) || new Date().toISOString()
       };
 
@@ -1073,6 +1074,30 @@ const StorageService = {
             hasNewerLocalData = true;
           }
           localStorage.setItem(`charles_user_${uid}_verse_cards`, JSON.stringify(mergedCards));
+        }
+
+        // 10-4) 📤 보낸 말씀 편지함 무결점 합집합 병합 (최신 50장 유지)
+        const remoteSentCards = (remoteTalentMeta && Array.isArray(remoteTalentMeta.sent_verse_cards))
+          ? remoteTalentMeta.sent_verse_cards
+          : [];
+        let localSentCards = [];
+        try {
+          localSentCards = JSON.parse(localStorage.getItem(`charles_user_${uid}_sent_verse_cards`) || '[]');
+          if (!Array.isArray(localSentCards)) localSentCards = [];
+        } catch (e) { localSentCards = []; }
+
+        if (remoteSentCards.length > 0 || localSentCards.length > 0) {
+          const sentMap = new Map();
+          [...remoteSentCards, ...localSentCards].forEach(c => {
+            if (c && c.id) sentMap.set(String(c.id), c);
+          });
+          const mergedSent = Array.from(sentMap.values())
+            .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+            .slice(0, 50);
+          if (mergedSent.length !== remoteSentCards.length) {
+            hasNewerLocalData = true;
+          }
+          localStorage.setItem(`charles_user_${uid}_sent_verse_cards`, JSON.stringify(mergedSent));
         }
 
         // 11) 자정 평가 재확인
@@ -1753,6 +1778,51 @@ const StorageService = {
     const list = this.getSavedVerseCards();
     const filtered = list.filter(c => c && String(c.id) !== String(cardId));
     localStorage.setItem(this.getUserKey('verse_cards'), JSON.stringify(filtered));
+    this.scheduleCloudSync();
+    return { success: true, count: filtered.length };
+  },
+
+  // ==================== 8-1. 📤 보낸 말씀 편지함 (최대 50장, 클라우드 동기화) ====================
+  getSentVerseCards() {
+    try {
+      const str = localStorage.getItem(this.getUserKey('sent_verse_cards'));
+      const list = str ? JSON.parse(str) : [];
+      return Array.isArray(list) ? list : [];
+    } catch (e) {
+      return [];
+    }
+  },
+
+  saveSentVerseCard(card) {
+    if (!card || !card.bookId) return { success: false };
+    const list = this.getSentVerseCards();
+    const cardId = String(card.id || `svc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`);
+    const entry = {
+      id: cardId,
+      recipientId: card.recipientId || '',
+      recipientName: card.recipientName || '양떼목장 지체',
+      bookId: card.bookId,
+      bookName: card.bookName || '',
+      chapter: Number(card.chapter) || 1,
+      verse: Number(card.verse) || 1,
+      verseText: String(card.verseText || ''),
+      note: String(card.note || ''),
+      theme: card.theme || 'default',
+      senderId: card.senderId || '',
+      senderName: card.senderName || '나',
+      createdAt: card.createdAt || new Date().toISOString()
+    };
+    list.unshift(entry);
+    const trimmed = list.slice(0, 50);
+    localStorage.setItem(this.getUserKey('sent_verse_cards'), JSON.stringify(trimmed));
+    this.saveToCloud();
+    return { success: true, card: entry, count: trimmed.length };
+  },
+
+  deleteSentVerseCard(cardId) {
+    const list = this.getSentVerseCards();
+    const filtered = list.filter(c => c && String(c.id) !== String(cardId));
+    localStorage.setItem(this.getUserKey('sent_verse_cards'), JSON.stringify(filtered));
     this.scheduleCloudSync();
     return { success: true, count: filtered.length };
   },

@@ -8214,11 +8214,168 @@ body {
   }
 }
 
+/* 말씀 카드 보관함 소분류 탭 (📥 받은 편지 / 📤 보낸 편지) */
+.cards-sub-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.cards-sub-tab {
+  padding: 7px 8px;
+  border-radius: 9px;
+  border: 1.5px solid var(--border-color, #e4e4e7);
+  background: var(--card-bg, #ffffff);
+  color: var(--text-muted, #71717a);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: all 0.14s ease;
+}
+
+.cards-sub-tab.active {
+  border-color: #d97706;
+  background: #fffbeb;
+  color: #92400e;
+  font-weight: 800;
+}
+
+.cards-sub-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.07);
+  color: inherit;
+}
+
+/* 💌 접힌 도트 편지봉투 카드 (보관함 리스트용) */
+.folded-envelope-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 4px;
+  border: 2px solid #2c241b;
+  background: #fffdf6;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.14);
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.folded-envelope-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.18);
+}
+
+.folded-envelope-card:active {
+  transform: translateY(0);
+}
+
+.folded-env-flap {
+  height: 5px;
+  width: 100%;
+  background: #e7d6b8;
+  border-bottom: 1.5px dashed rgba(44, 36, 27, 0.25);
+}
+
+.folded-env-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 12px;
+}
+
+.folded-env-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.folded-env-icon {
+  flex: none;
+}
+
+.folded-env-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.folded-env-person {
+  font-size: 12.5px;
+  color: #52525b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.folded-env-person strong {
+  color: #18181b;
+  font-weight: 800;
+}
+
+.folded-env-date {
+  font-size: 11px;
+  opacity: 0.72;
+}
+
+.folded-env-ref {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #2c241b;
+  letter-spacing: -0.25px;
+}
+
+.folded-env-open-pill {
+  flex: none;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.06);
+  color: #27272a;
+  white-space: nowrap;
+}
+
+/* 테마별 접힌 편지봉투 포인트 컬러 */
+.folded-envelope-card.theme-sunlight { border-color: #b45309; background: #fffbeb; }
+.folded-envelope-card.theme-sunlight .folded-env-flap { background: #fde68a; }
+.folded-envelope-card.theme-pasture { border-color: #15803d; background: #f0fdf4; }
+.folded-envelope-card.theme-pasture .folded-env-flap { background: #bbf7d0; }
+.folded-envelope-card.theme-starlight { border-color: #eab308; background: #0f1b3d; color: #f8fafc; }
+.folded-envelope-card.theme-starlight .folded-env-flap { background: #1e293b; border-bottom-color: rgba(250, 204, 21, 0.45); }
+.folded-envelope-card.theme-starlight .folded-env-person { color: #cbd5e1; }
+.folded-envelope-card.theme-starlight .folded-env-person strong,
+.folded-envelope-card.theme-starlight .folded-env-ref { color: #fef08a; }
+.folded-envelope-card.theme-starlight .folded-env-open-pill { background: rgba(250, 204, 21, 0.2); color: #fef08a; }
+.folded-envelope-card.theme-blossom { border-color: #be185d; background: #fff1f2; }
+.folded-envelope-card.theme-blossom .folded-env-flap { background: #fbcfe8; }
+.folded-envelope-card.theme-christmas { border-color: #991b1b; background: #fffcf4; }
+.folded-envelope-card.theme-christmas .folded-env-flap {
+  height: 7px;
+  background-image: repeating-conic-gradient(#b91c1c 0% 25%, #166534 0% 50%);
+  background-size: 12px 12px;
+}
+.folded-envelope-card.theme-snowfall { border-color: #38bdf8; background: #0e2a47; color: #f0f9ff; }
+.folded-envelope-card.theme-snowfall .folded-env-flap { background: #164e63; border-bottom-color: rgba(186, 230, 253, 0.45); }
+.folded-envelope-card.theme-snowfall .folded-env-person { color: #bae6fd; }
+.folded-envelope-card.theme-snowfall .folded-env-person strong,
+.folded-envelope-card.theme-snowfall .folded-env-ref { color: #ffffff; }
+.folded-envelope-card.theme-snowfall .folded-env-open-pill { background: rgba(186, 230, 253, 0.22); color: #e0f2fe; }
+
 /* 말씀 카드 보관함 리스트 */
 .saved-verse-cards-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 9px;
 }
 
 .saved-verse-card-item {
