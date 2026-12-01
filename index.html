@@ -27,7 +27,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Pretendard & Minimal Theme -->
-  <link rel="stylesheet" href="css/pixel-theme.css?v=13.2">
+  <link rel="stylesheet" href="css/pixel-theme.css?v=13.3">
 </head>
 
 <body>
@@ -534,15 +534,20 @@
         </button>
       </div>
 
-      <!-- 플로팅 말씀 액션 툴바 (상단: 구절 + 보내기 / 하단: 형광펜 5종 + 지우개 + 묵상노트 + 복사 + 닫기) -->
+      <!-- 플로팅 말씀 액션 툴바 (상단: 구절 + 보내기 + 닫기 / 하단: 형광펜 5종 + 지우개 + 묵상노트 + 복사) -->
       <div id="verse-action-toolbar" class="verse-action-toolbar" style="display: none;">
         <div class="verse-toolbar-content">
           <div class="verse-toolbar-top-row">
             <div class="verse-toolbar-ref" id="verse-toolbar-ref">마태복음 1:1</div>
-            <button type="button" class="verse-tool-btn verse-tool-send" id="btn-verse-tool-send" title="친구에게 말씀 카드 보내기">
-              <span class="tool-icon">💌</span>
-              <span class="tool-label">보내기</span>
-            </button>
+            <div class="verse-toolbar-top-actions">
+              <button type="button" class="verse-tool-btn verse-tool-send" id="btn-verse-tool-send" title="친구에게 말씀 카드 보내기">
+                <span class="tool-icon">💌</span>
+                <span class="tool-label">보내기</span>
+              </button>
+              <button type="button" class="verse-tool-btn verse-tool-close" id="btn-verse-tool-close" title="선택 닫기">
+                <span class="tool-icon">✕</span>
+              </button>
+            </div>
           </div>
 
           <div class="verse-toolbar-bottom-row">
@@ -565,9 +570,6 @@
               <button type="button" class="verse-tool-btn" id="btn-verse-tool-copy" title="구절 복사">
                 <span class="tool-icon">📋</span>
                 <span class="tool-label">복사</span>
-              </button>
-              <button type="button" class="verse-tool-btn" id="btn-verse-tool-close" title="선택 닫기">
-                <span class="tool-icon">✕</span>
               </button>
             </div>
           </div>

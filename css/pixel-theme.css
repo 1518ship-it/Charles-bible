@@ -5859,11 +5859,18 @@ body {
   width: 100%;
 }
 
+.verse-toolbar-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
 .verse-toolbar-bottom-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
 }
 
@@ -5878,7 +5885,8 @@ body {
 .verse-toolbar-colors {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  flex-shrink: 1;
 }
 
 .color-btn {
