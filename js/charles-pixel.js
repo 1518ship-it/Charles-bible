@@ -3091,32 +3091,76 @@ function getVerseCardPixelDecor(themeId) {
   if (themeId === 'christmas') {
     return {
       topArt: `
-        <svg class="vc-pixel-svg vc-top-banner-svg" viewBox="0 0 72 16" height="32" shape-rendering="crispEdges">
-          <!-- 좌우 호랑가시 도트 잎사귀 -->
-          <rect x="16" y="7" width="6" height="3" fill="#15803d"/>
-          <rect x="19" y="5" width="5" height="3" fill="#22c55e"/>
-          <rect x="50" y="7" width="6" height="3" fill="#15803d"/>
-          <rect x="48" y="5" width="5" height="3" fill="#22c55e"/>
-          <!-- 빨간 열매 도트 -->
-          <rect x="25" y="7" width="2" height="2" fill="#ef4444"/>
-          <rect x="45" y="7" width="2" height="2" fill="#ef4444"/>
-          <!-- 중앙 미니 픽셀 크리스마스 트리 -->
-          <rect x="35" y="1" width="2" height="2" fill="#facc15"/>
-          <rect x="34" y="3" width="4" height="2" fill="#16a34a"/>
-          <rect x="32" y="5" width="8" height="3" fill="#15803d"/>
-          <rect x="30" y="8" width="12" height="4" fill="#166534"/>
-          <rect x="35" y="12" width="2" height="3" fill="#78350f"/>
-          <!-- 트리 장식 방울 -->
-          <rect x="33" y="6" width="1" height="1" fill="#ef4444"/>
-          <rect x="38" y="7" width="1" height="1" fill="#facc15"/>
-          <rect x="32" y="10" width="1" height="1" fill="#38bdf8"/>
-          <rect x="39" y="10" width="1" height="1" fill="#ef4444"/>
-          <!-- 반짝이 금별 -->
-          <rect x="8" y="4" width="2" height="2" fill="#facc15"/>
-          <rect x="62" y="4" width="2" height="2" fill="#facc15"/>
+        <svg class="vc-pixel-svg vc-top-banner-svg" viewBox="0 0 84 18" height="36" shape-rendering="crispEdges">
+          <!-- 상단 성탄 전구 줄 (가랜드 와이어) -->
+          <rect x="2" y="2" width="12" height="1" fill="#14532d"/>
+          <rect x="14" y="3" width="12" height="1" fill="#14532d"/>
+          <rect x="58" y="3" width="12" height="1" fill="#14532d"/>
+          <rect x="70" y="2" width="12" height="1" fill="#14532d"/>
+          <!-- 반짝이는 픽셀 전구들 (짝/홀 교차 점멸 클래스) -->
+          <rect class="vc-xmas-bulb odd"  x="6"  y="3" width="3" height="3" fill="#ef4444"/>
+          <rect class="vc-xmas-bulb even" x="15" y="4" width="3" height="3" fill="#facc15"/>
+          <rect class="vc-xmas-bulb odd"  x="23" y="4" width="3" height="3" fill="#38bdf8"/>
+          <rect class="vc-xmas-bulb odd"  x="58" y="4" width="3" height="3" fill="#38bdf8"/>
+          <rect class="vc-xmas-bulb even" x="66" y="4" width="3" height="3" fill="#facc15"/>
+          <rect class="vc-xmas-bulb odd"  x="75" y="3" width="3" height="3" fill="#ef4444"/>
+
+          <!-- 좌우 호랑가시 도트 잎사귀 & 황금 리본 -->
+          <rect x="20" y="10" width="7" height="3" fill="#15803d"/>
+          <rect x="23" y="8" width="6" height="3" fill="#22c55e"/>
+          <rect x="57" y="10" width="7" height="3" fill="#15803d"/>
+          <rect x="55" y="8" width="6" height="3" fill="#22c55e"/>
+          <rect x="29" y="10" width="2" height="2" fill="#ef4444"/>
+          <rect x="31" y="11" width="2" height="2" fill="#dc2626"/>
+          <rect x="53" y="10" width="2" height="2" fill="#ef4444"/>
+          <rect x="51" y="11" width="2" height="2" fill="#dc2626"/>
+
+          <!-- 중앙 찬란한 미니 픽셀 크리스마스 트리 & 베들레헴 별 -->
+          <rect class="vc-xmas-star-pulse" x="41" y="0" width="2" height="4" fill="#facc15"/>
+          <rect class="vc-xmas-star-pulse" x="39" y="1" width="6" height="2" fill="#fef08a"/>
+          <rect x="41" y="1" width="2" height="2" fill="#ffffff"/>
+          <rect x="39" y="4" width="6" height="2" fill="#16a34a"/>
+          <rect x="37" y="6" width="10" height="3" fill="#15803d"/>
+          <rect x="35" y="9" width="14" height="4" fill="#166534"/>
+          <rect x="33" y="13" width="18" height="2" fill="#14532d"/>
+          <rect x="40" y="15" width="4" height="3" fill="#78350f"/>
+          <!-- 트리 위 반짝이는 장식 방울 -->
+          <rect class="vc-xmas-bulb odd"  x="39" y="7" width="2" height="2" fill="#ef4444"/>
+          <rect class="vc-xmas-bulb even" x="44" y="8" width="2" height="2" fill="#facc15"/>
+          <rect class="vc-xmas-bulb even" x="37" y="11" width="2" height="2" fill="#38bdf8"/>
+          <rect class="vc-xmas-bulb odd"  x="45" y="11" width="2" height="2" fill="#ef4444"/>
+          <rect class="vc-xmas-bulb even" x="41" y="12" width="2" height="2" fill="#fef08a"/>
         </svg>
       `,
-      bottomArt: '',
+      bottomArt: `
+        <svg class="vc-pixel-svg vc-bottom-scene-svg" viewBox="0 0 84 14" shape-rendering="crispEdges" preserveAspectRatio="none">
+          <!-- 하단 눈 덮인 성탄 선물상자 & 지팡이 사탕 장식 띠 -->
+          <rect x="0" y="11" width="84" height="3" fill="#fef3c7"/>
+          <rect x="0" y="10" width="84" height="1" fill="#facc15"/>
+          <!-- 왼쪽 빨강+골드 선물상자 -->
+          <rect x="5" y="4" width="9" height="7" fill="#dc2626"/>
+          <rect x="9" y="4" width="1.5" height="7" fill="#facc15"/>
+          <rect x="5" y="7" width="9" height="1.5" fill="#facc15"/>
+          <rect x="7" y="2" width="5" height="2" fill="#fde047"/>
+          <!-- 왼쪽 지팡이 사탕 -->
+          <rect x="18" y="4" width="2" height="7" fill="#ffffff"/>
+          <rect x="18" y="5" width="2" height="1.5" fill="#ef4444"/>
+          <rect x="18" y="8" width="2" height="1.5" fill="#ef4444"/>
+          <rect x="19" y="3" width="3" height="1.5" fill="#ef4444"/>
+          <!-- 중앙 골드 별빛 포인트 -->
+          <rect x="41" y="6" width="2" height="4" fill="#facc15"/>
+          <rect x="40" y="7" width="4" height="2" fill="#fef08a"/>
+          <!-- 오른쪽 초록+레드 선물상자 -->
+          <rect x="64" y="5" width="8" height="6" fill="#16a34a"/>
+          <rect x="67.5" y="5" width="1.5" height="6" fill="#fef08a"/>
+          <rect x="64" y="7.5" width="8" height="1.2" fill="#fef08a"/>
+          <rect x="66" y="3" width="4" height="2" fill="#ef4444"/>
+          <!-- 오른쪽 블루+실버 미니 선물상자 -->
+          <rect x="74" y="6" width="6" height="5" fill="#2563eb"/>
+          <rect x="76.5" y="6" width="1.2" height="5" fill="#e0f2fe"/>
+          <rect x="75.5" y="4.5" width="3" height="1.5" fill="#ffffff"/>
+        </svg>
+      `,
       stamp: miniCharlesStamp
     };
   }
@@ -3246,8 +3290,8 @@ function buildPixelVerseCardHtml(card) {
 
   const decor = getVerseCardPixelDecor(themeId);
 
-  // ❄️ 눈 내리는 도트 편지지: 순수 픽셀 사각형 & 도트 눈송이 파티클
-  let snowHtml = '';
+  // ❄️ 눈 내리는 도트 편지지 & 🎄 메리 성탄절 카드 전용 실시간 파티클 이펙트!
+  let fxLayerHtml = '';
   if (themeId === 'snowfall') {
     let fStr = '';
     for (let i = 0; i < 22; i++) {
@@ -3258,7 +3302,26 @@ function buildPixelVerseCardHtml(card) {
       const isCross = (i % 4 === 0);
       fStr += `<span class="vc-px-flake ${isCross ? 'cross' : ''}" style="left:${left}%;width:${pxSize}px;height:${pxSize}px;animation-duration:${dur}s;animation-delay:${delay}s;"></span>`;
     }
-    snowHtml = `<div class="verse-card-snow-layer" aria-hidden="true">${fStr}</div>`;
+    fxLayerHtml = `<div class="verse-card-snow-layer" aria-hidden="true">${fStr}</div>`;
+  } else if (themeId === 'christmas') {
+    // ✨ 황금 별빛 & 성탄 반짝이 콘페티 도트 파티클
+    const colors = ['#facc15', '#ef4444', '#22c55e', '#fde047', '#f59e0b'];
+    let xStr = '';
+    for (let i = 0; i < 18; i++) {
+      const left = ((i * 21 + 6) % 90) + 5;
+      const top = ((i * 19 + 8) % 82) + 6;
+      const color = colors[i % colors.length];
+      const dur = (1.8 + (i % 4) * 0.6).toFixed(1);
+      const delay = (-(i * 0.35)).toFixed(2);
+      const isStar = (i % 3 === 0);
+      if (isStar) {
+        xStr += `<span class="vc-xmas-twinkle-star" style="left:${left}%;top:${top}%;background:${color};animation-duration:${dur}s;animation-delay:${delay}s;"></span>`;
+      } else {
+        const fallDur = (4.2 + (i % 4) * 0.9).toFixed(1);
+        xStr += `<span class="vc-xmas-confetti" style="left:${left}%;background:${color};animation-duration:${fallDur}s;animation-delay:${delay}s;"></span>`;
+      }
+    }
+    fxLayerHtml = `<div class="verse-card-xmas-fx-layer" aria-hidden="true">${xStr}</div>`;
   }
 
   return `
@@ -3267,7 +3330,7 @@ function buildPixelVerseCardHtml(card) {
       <span class="vc-corner tr" aria-hidden="true"></span>
       <span class="vc-corner bl" aria-hidden="true"></span>
       <span class="vc-corner br" aria-hidden="true"></span>
-      ${snowHtml}
+      ${fxLayerHtml}
       <div class="verse-card-paper">
         <div class="vc-top-art-wrap">${decor.topArt}</div>
         <div class="verse-card-top-row">

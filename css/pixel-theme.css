@@ -7508,6 +7508,82 @@ body {
 .theme-christmas .verse-card-note-box { background: #fef2f2; border: 1.5px dashed #dc2626; color: #7f1d1d; }
 .theme-christmas .vc-note-prefix { background: #166534; color: #fef08a; }
 
+/* 🎄 메리 성탄절 카드 전용 실시간 반짝이 전구 · 황금 별빛 · 콘페티 애니메이션 */
+.verse-card-xmas-fx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  overflow: hidden;
+}
+
+.vc-xmas-bulb.odd {
+  animation: xmasBulbTwinkle 1.3s steps(2, end) infinite;
+}
+
+.vc-xmas-bulb.even {
+  animation: xmasBulbTwinkle 1.3s steps(2, end) 0.65s infinite;
+}
+
+.vc-xmas-star-pulse {
+  animation: xmasStarGlow 1.6s ease-in-out infinite;
+}
+
+@keyframes xmasBulbTwinkle {
+  0%, 100% { opacity: 1; filter: drop-shadow(0 0 3px #fef08a); }
+  50% { opacity: 0.35; filter: none; }
+}
+
+@keyframes xmasStarGlow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.vc-xmas-twinkle-star {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 0;
+  box-shadow:
+    0 -3px 0 rgba(254, 240, 138, 0.85),
+    0 3px 0 rgba(254, 240, 138, 0.85),
+    -3px 0 0 rgba(254, 240, 138, 0.85),
+    3px 0 0 rgba(254, 240, 138, 0.85);
+  animation: xmasTwinklePop ease-in-out infinite;
+}
+
+@keyframes xmasTwinklePop {
+  0%, 100% { transform: scale(0.4); opacity: 0.15; }
+  50% { transform: scale(1.1); opacity: 0.95; }
+}
+
+.vc-xmas-confetti {
+  position: absolute;
+  top: -10px;
+  width: 5px;
+  height: 5px;
+  border-radius: 0;
+  opacity: 0.85;
+  animation: xmasConfettiFall linear infinite;
+}
+
+@keyframes xmasConfettiFall {
+  0% {
+    transform: translateY(-10px) translateX(0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateY(330px) translateX(-18px) rotate(270deg);
+    opacity: 0;
+  }
+}
+
 /* 7) ❄️ 눈 내리는 도트 편지지 (2 달란트 스페셜 · 펼치면 순수 도트 눈송이 낙하!) */
 .verse-card-frame.theme-snowfall {
   background: #0c223a;
