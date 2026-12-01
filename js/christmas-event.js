@@ -637,13 +637,13 @@ const ChristmasEventApp = {
 
     const cheerTag = document.getElementById('cheer-today-tag');
     if (cheerTag) {
-      cheerTag.textContent = `오늘 응원 ${this.eventStats.todayCheerCount}/${this.eventStats.dailyCheerCap}`;
+      cheerTag.textContent = `오늘 말씀 편지 ${this.eventStats.todayCheerCount}/${this.eventStats.dailyCheerCap}`;
     }
 
     const breakEl = document.getElementById('point-breakdown');
     if (breakEl) {
       const extraTxt = this.eventStats.extraPoints > 0 ? ` + 테스트 ${this.eventStats.extraPoints}P` : '';
-      breakEl.textContent = `보유 ${this.eventStats.availablePoints}P · 총 획득 ${this.eventStats.totalEarnedPoints}P · 사용 ${this.eventStats.spentPoints}P (응원 ${this.eventStats.cheerPoints}P + 통독 ${this.eventStats.bonusReadPoints}P${extraTxt})`;
+      breakEl.textContent = `보유 ${this.eventStats.availablePoints}P · 총 획득 ${this.eventStats.totalEarnedPoints}P · 사용 ${this.eventStats.spentPoints}P (말씀 편지 ${this.eventStats.cheerPoints}P + 통독 ${this.eventStats.bonusReadPoints}P${extraTxt})`;
     }
   },
 
@@ -892,7 +892,7 @@ const ChristmasEventApp = {
         const visual = getCharlesVisual(entry.stage, 6, eq);
         const cheerBtnHtml = entry.isMe
           ? `<div class="forest-meta" style="color:#facc15;font-weight:800;">✨ 나의 트리</div>`
-          : `<button type="button" class="btn-forest-cheer" onclick="ChristmasEventApp.cheerForestFriend('${this.escapeHtml(entry.user.id)}', '${this.escapeHtml(name)}')">🌿 응원 & 풀 보내기</button>`;
+          : `<button type="button" class="btn-forest-cheer" onclick="ChristmasEventApp.goSendVerseLetter('${this.escapeHtml(entry.user.id)}', '${this.escapeHtml(name)}')">💌 말씀 편지 보내기</button>`;
 
         return `
           <div class="forest-card ${entry.isMe ? 'is-me' : ''}">
@@ -907,6 +907,15 @@ const ChristmasEventApp = {
       console.warn('🎄 Forest gallery load error:', err);
       gridEl.innerHTML = `<div class="forest-empty">크리스마스 숲 정보를 불러오지 못했어요 ❄️</div>`;
     }
+  },
+
+  // 크리스마스 숲에서 지체에게 바로 말씀 편지 보내기 화면으로 이동
+  goSendVerseLetter(targetUserId, targetName) {
+    const q = new URLSearchParams({
+      sendVerseTo: String(targetUserId || ''),
+      sendVerseName: String(targetName || '')
+    });
+    window.location.href = `index.html?${q.toString()}`;
   },
 
   async cheerForestFriend(targetUserId, targetName) {
