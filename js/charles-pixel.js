@@ -2138,6 +2138,44 @@ const CHRISTMAS_TREE_SLOTS = [
   { index: 7, x: 23.4, y: 15.5, minStage: 5, label: '맨아래 오른쪽' }
 ];
 
+/**
+ * 1~3단계 작은 트리를 찰스와 함께 착용할 때 가려지지 않도록 살짝 우측 뒤로 배치하는 X 오프셋 계산
+ * (4~5단계 대형 트리 및 트리 단독 보기에서는 중앙 0 유지)
+ */
+function getChristmasTreeOffsetX(stage, forWithCharles = false) {
+  if (!forWithCharles) return 0;
+  const s = Math.max(1, Math.min(5, parseInt(stage || 1, 10)));
+  if (s === 1) return 8.0; // 아기 전나무: 찰스 우측 등 뒤에 귀엽게 노출
+  if (s === 2) return 7.0; // 2단계 아기 트리: 찰스 우측 뒤 + 머리 위로 선명하게 노출
+  if (s === 3) return 5.5; // 3단계 전나무: 찰스 우측 뒤에서 풍성하게 노출
+  return 0;                // 4~5단계 대형 트리: 찰스 정중앙 등 뒤로 웅장하게 펼쳐짐
+}
+
+/**
+ * 단계 및 보기 모드(찰스 동시 착용 vs 트리 단독)에 맞춘 오너먼트 슬롯 좌표 반환
+ * (1~3단계 우측 시프트 시에도 모든 오너먼트가 찰스 본체 바깥에서 100% 선명하게 보이도록 보정)
+ */
+function getChristmasSlotPosition(slotIndex, stage, forWithCharles = false) {
+  const s = Math.max(1, Math.min(5, parseInt(stage || 1, 10)));
+  if (forWithCharles && s === 2) {
+    const map2 = {
+      0: { x: 17.0, y: 2.8 },
+      1: { x: 21.5, y: 4.2 }
+    };
+    if (map2[slotIndex]) return map2[slotIndex];
+  } else if (forWithCharles && s === 3) {
+    const map3 = {
+      0: { x: 15.5, y: 2.2 },
+      1: { x: 20.2, y: 3.8 },
+      2: { x: 23.5, y: 8.6 },
+      3: { x: 24.5, y: 13.5 }
+    };
+    if (map3[slotIndex]) return map3[slotIndex];
+  }
+  const base = CHRISTMAS_TREE_SLOTS[slotIndex];
+  return base ? { x: base.x, y: base.y } : { x: 12.0, y: 6.0 };
+}
+
 const CHRISTMAS_TREE_PARTS = {
   ornaments: {
     red_ball:    { id: 'red_ball',    name: '빨간 방울',         icon: '🔴', reqPoints: 0,  desc: '반짝이는 루비빛 성탄 방울' },
@@ -2315,17 +2353,21 @@ function buildChristmasTopperPixels(type, apexY) {
 
 /**
  * 유저의 트리 설정(treeConfig)으로 찰스 등 뒤 커스텀 크리스마스 트리 픽셀 배열 동적 생성
+ * @param {Object} treeConfig
+ * @param {Object} [options] - { forWithCharles: boolean }
  */
-function buildCustomChristmasTreePixels(treeConfig) {
+function buildCustomChristmasTreePixels(treeConfig, options = {}) {
   const cfg = treeConfig || {};
   const stage = Math.max(1, Math.min(5, parseInt(cfg.stage || 1, 10)));
   const topper = cfg.topper || 'star';
   const garland = cfg.garland !== undefined ? cfg.garland : (stage >= 3 ? 'warm' : 'none');
   const pot = cfg.pot || 'wood';
   const slots = Array.isArray(cfg.slots) ? cfg.slots : [];
+  const forWithCharles = !!(options && options.forWithCharles);
+  const offsetX = getChristmasTreeOffsetX(stage, forWithCharles);
 
   const px = [];
-  const rect = (x, y, c, w = 0.5, h = 0.5) => px.push([+x.toFixed(2), +y.toFixed(2), c, +w.toFixed(2), +h.toFixed(2)]);
+  const rect = (x, y, c, w = 0.5, h = 0.5) => px.push([+(x + offsetX).toFixed(2), +y.toFixed(2), c, +w.toFixed(2), +h.toFixed(2)]);
 
   // 1) 5단계 전용 은은한 별빛 후광 & 눈꽃 스파클 (배경 레이어)
   if (stage >= 5) {
@@ -2505,12 +2547,13 @@ function buildCustomChristmasTreePixels(treeConfig) {
     });
   }
 
-  // 5) 오너먼트 8슬롯 렌더링 (현재 단계에서 해금된 슬롯만!)
+  // 5) 오너먼트 8슬롯 렌더링 (현재 단계에서 해금된 슬롯만! 1~3단계 우측 배치 시에도 100% 가시성 유지)
   CHRISTMAS_TREE_SLOTS.forEach(slotMeta => {
     if (stage < slotMeta.minStage) return;
     const ornId = slots[slotMeta.index];
     if (ornId && CHRISTMAS_TREE_PARTS.ornaments[ornId]) {
-      const ornPixels = buildChristmasOrnamentPixels(ornId, slotMeta.x, slotMeta.y);
+      const pos = getChristmasSlotPosition(slotMeta.index, stage, forWithCharles);
+      const ornPixels = buildChristmasOrnamentPixels(ornId, pos.x, pos.y);
       for (let i = 0; i < ornPixels.length; i++) {
         px.push(ornPixels[i]);
       }
@@ -2705,8 +2748,19 @@ function renderSimplePixelGrid(stageOrRows, scale = 9, animClass = 'charles-stat
 
   const canvasWidth = 24;
   const canvasHeight = 24;
-  const leftPaddingGrid = hasLeftFullChurch ? 10.0 : (hasChristmasTree ? 2.5 : 0);
-  const rightPaddingGrid = hasChristmasTree ? 2.5 : 0;
+  let leftPaddingGrid = hasLeftFullChurch ? 10.0 : 0;
+  let rightPaddingGrid = 0;
+  if (hasChristmasTree) {
+    if (treeStage <= 3) {
+      // 1~3단계: 우측 뒤 배치에 맞춰 우측 여유 공간 동적 확보 (잘림 ZERO)
+      leftPaddingGrid = Math.max(leftPaddingGrid, 0.5);
+      rightPaddingGrid = treeStage === 1 ? 3.0 : (treeStage === 2 ? 4.5 : 5.0);
+    } else {
+      // 4~5단계: 정중앙 대형 트리 좌우 대칭 여유 공간 확보
+      leftPaddingGrid = Math.max(leftPaddingGrid, 2.5);
+      rightPaddingGrid = 2.5;
+    }
+  }
   const svgWidth = Math.round((canvasWidth + leftPaddingGrid + rightPaddingGrid) * scale);
   const svgHeight = canvasHeight * scale;
   const viewBoxMinX = Math.round(-leftPaddingGrid * scale);
@@ -2736,7 +2790,7 @@ function renderSimplePixelGrid(stageOrRows, scale = 9, animClass = 'charles-stat
     const grassId = equipped.grass;
 
     if (hasChristmasTree && typeof buildCustomChristmasTreePixels === 'function') {
-      backRects += renderPixelArrayGeneric(buildCustomChristmasTreePixels(resolvedTreeConfig), scale);
+      backRects += renderPixelArrayGeneric(buildCustomChristmasTreePixels(resolvedTreeConfig, { forWithCharles: true }), scale);
     } else if (backId && backId !== grassId) {
       if (backId === 'back_maple_carpet') backRects += renderAutumnAccessory('back_maple_carpet', scale);
       else if (backId === 'back_daisy_field') backRects += renderAccessoryDaisyField(scale);
@@ -2894,5 +2948,5 @@ function getCharlesVisual(stage = 1, scale = 9, equipped = null) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { CHARLES_STAGES, CHARLES_NEW_STAGES, AUTUMN_ITEM_PIXELS, PRAISE_MUSIC_ITEM_PIXELS, PRAISE_BANNER_THEMES, CHRISTMAS_TREE_SLOTS, CHRISTMAS_TREE_PARTS, buildCustomChristmasTreePixels, renderCustomChristmasTreeSvg, getChristmasPartIconSvg, renderAccessoryHeaderBanner, getCharlesVisual, renderSimplePixelGrid, getAccessoryIconSvg, getAnyItemPixels };
+  module.exports = { CHARLES_STAGES, CHARLES_NEW_STAGES, AUTUMN_ITEM_PIXELS, PRAISE_MUSIC_ITEM_PIXELS, PRAISE_BANNER_THEMES, CHRISTMAS_TREE_SLOTS, CHRISTMAS_TREE_PARTS, getChristmasTreeOffsetX, getChristmasSlotPosition, buildCustomChristmasTreePixels, renderCustomChristmasTreeSvg, getChristmasPartIconSvg, renderAccessoryHeaderBanner, getCharlesVisual, renderSimplePixelGrid, getAccessoryIconSvg, getAnyItemPixels };
 }

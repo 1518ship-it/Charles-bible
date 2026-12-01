@@ -583,11 +583,15 @@ const ChristmasEventApp = {
     overlay.style.display = 'block';
 
     const stage = this.treeConfig.stage;
+    const isWithCharles = this.viewMode === 'with_charles';
     let html = '';
     CHRISTMAS_TREE_SLOTS.forEach(slotMeta => {
       if (stage < slotMeta.minStage) return;
-      const pxX = slotMeta.x * scale;
-      const pxY = slotMeta.y * scale;
+      const pos = (typeof getChristmasSlotPosition === 'function')
+        ? getChristmasSlotPosition(slotMeta.index, stage, isWithCharles)
+        : { x: slotMeta.x, y: slotMeta.y };
+      const pxX = pos.x * scale;
+      const pxY = pos.y * scale;
       const leftPct = (((pxX - vbX) / vbW) * 100).toFixed(2);
       const topPct = (((pxY - vbY) / vbH) * 100).toFixed(2);
       const isSelected = this.selectedSlot === slotMeta.index;
