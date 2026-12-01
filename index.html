@@ -27,7 +27,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Pretendard & Minimal Theme -->
-  <link rel="stylesheet" href="css/pixel-theme.css?v=13.1">
+  <link rel="stylesheet" href="css/pixel-theme.css?v=13.2">
 </head>
 
 <body>
@@ -534,38 +534,42 @@
         </button>
       </div>
 
-      <!-- 플로팅 말씀 액션 툴바 (형광펜 5종 + 지우개 + 묵상노트 + 복사 + 닫기) -->
+      <!-- 플로팅 말씀 액션 툴바 (상단: 구절 + 보내기 / 하단: 형광펜 5종 + 지우개 + 묵상노트 + 복사 + 닫기) -->
       <div id="verse-action-toolbar" class="verse-action-toolbar" style="display: none;">
         <div class="verse-toolbar-content">
-          <div class="verse-toolbar-ref" id="verse-toolbar-ref">마태복음 1:1</div>
-
-          <div class="verse-toolbar-colors">
-            <button type="button" class="color-btn color-yellow" data-color="yellow" title="옐로우 (따스한 햇살)"></button>
-            <button type="button" class="color-btn color-green" data-color="green" title="그린 (생명의 말씀)"></button>
-            <button type="button" class="color-btn color-blue" data-color="blue" title="블루 (평안과 위로)"></button>
-            <button type="button" class="color-btn color-pink" data-color="pink" title="핑크 (사랑과 축복)"></button>
-            <button type="button" class="color-btn color-purple" data-color="purple" title="퍼플 (진리와 지혜)"></button>
-            <button type="button" class="color-btn color-erase" data-action="erase" title="형광펜 지우기">✕</button>
-          </div>
-
-          <div class="verse-toolbar-divider"></div>
-
-          <div class="verse-toolbar-actions">
-            <button type="button" class="verse-tool-btn" id="btn-verse-tool-note" title="묵상 노트 작성">
-              <span class="tool-icon">📝</span>
-              <span class="tool-label">노트</span>
-            </button>
+          <div class="verse-toolbar-top-row">
+            <div class="verse-toolbar-ref" id="verse-toolbar-ref">마태복음 1:1</div>
             <button type="button" class="verse-tool-btn verse-tool-send" id="btn-verse-tool-send" title="친구에게 말씀 카드 보내기">
               <span class="tool-icon">💌</span>
               <span class="tool-label">보내기</span>
             </button>
-            <button type="button" class="verse-tool-btn" id="btn-verse-tool-copy" title="구절 복사">
-              <span class="tool-icon">📋</span>
-              <span class="tool-label">복사</span>
-            </button>
-            <button type="button" class="verse-tool-btn" id="btn-verse-tool-close" title="선택 닫기">
-              <span class="tool-icon">✕</span>
-            </button>
+          </div>
+
+          <div class="verse-toolbar-bottom-row">
+            <div class="verse-toolbar-colors">
+              <button type="button" class="color-btn color-yellow" data-color="yellow" title="옐로우"></button>
+              <button type="button" class="color-btn color-green" data-color="green" title="그린"></button>
+              <button type="button" class="color-btn color-blue" data-color="blue" title="블루"></button>
+              <button type="button" class="color-btn color-pink" data-color="pink" title="핑크"></button>
+              <button type="button" class="color-btn color-purple" data-color="purple" title="퍼플"></button>
+              <button type="button" class="color-btn color-erase" data-action="erase" title="형광펜 지우기">✕</button>
+            </div>
+
+            <div class="verse-toolbar-divider"></div>
+
+            <div class="verse-toolbar-actions">
+              <button type="button" class="verse-tool-btn" id="btn-verse-tool-note" title="묵상 노트 작성">
+                <span class="tool-icon">📝</span>
+                <span class="tool-label">노트</span>
+              </button>
+              <button type="button" class="verse-tool-btn" id="btn-verse-tool-copy" title="구절 복사">
+                <span class="tool-icon">📋</span>
+                <span class="tool-label">복사</span>
+              </button>
+              <button type="button" class="verse-tool-btn" id="btn-verse-tool-close" title="선택 닫기">
+                <span class="tool-icon">✕</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -2106,11 +2110,11 @@
           <div class="note-color-select-wrap">
             <span class="note-color-label">형광펜 색상:</span>
             <div class="note-color-options" id="note-modal-color-options">
-              <button type="button" class="color-pill color-yellow active" data-color="yellow">골드</button>
-              <button type="button" class="color-pill color-green" data-color="green">에덴</button>
-              <button type="button" class="color-pill color-blue" data-color="blue">은혜</button>
-              <button type="button" class="color-pill color-pink" data-color="pink">사랑</button>
-              <button type="button" class="color-pill color-purple" data-color="purple">진리</button>
+              <button type="button" class="color-pill color-yellow active" data-color="yellow" aria-label="옐로우" title="옐로우"></button>
+              <button type="button" class="color-pill color-green" data-color="green" aria-label="그린" title="그린"></button>
+              <button type="button" class="color-pill color-blue" data-color="blue" aria-label="블루" title="블루"></button>
+              <button type="button" class="color-pill color-pink" data-color="pink" aria-label="핑크" title="핑크"></button>
+              <button type="button" class="color-pill color-purple" data-color="purple" aria-label="퍼플" title="퍼플"></button>
             </div>
           </div>
 

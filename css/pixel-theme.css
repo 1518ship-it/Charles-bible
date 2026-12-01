@@ -5847,9 +5847,24 @@ body {
 
 .verse-toolbar-content {
   display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.verse-toolbar-top-row {
+  display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  width: 100%;
+}
+
+.verse-toolbar-bottom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
 }
 
 .verse-toolbar-ref {
@@ -6008,29 +6023,32 @@ body {
 }
 
 .color-pill {
-  padding: 4px 10px;
-  font-size: 11px;
-  font-weight: 700;
-  border-radius: 12px;
-  border: 1.5px solid transparent;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(0, 0, 0, 0.14);
   cursor: pointer;
-  transition: transform 0.12s, border-color 0.12s;
+  transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
+  display: inline-block;
+  flex: 0 0 auto;
 }
 
 .color-pill:hover {
-  transform: scale(1.05);
+  transform: scale(1.12);
 }
 
 .color-pill.active {
   border-color: var(--text-color, #18181b);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  transform: scale(1.12);
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--text-color, #18181b);
 }
 
-.color-pill.color-yellow { background-color: rgba(255, 235, 59, 0.45); color: #854d0e; }
-.color-pill.color-green  { background-color: rgba(129, 199, 132, 0.45); color: #166534; }
-.color-pill.color-blue   { background-color: rgba(129, 212, 250, 0.45); color: #075985; }
-.color-pill.color-pink   { background-color: rgba(244, 143, 177, 0.45); color: #9d174d; }
-.color-pill.color-purple { background-color: rgba(206, 147, 216, 0.45); color: #6b21a8; }
+.color-pill.color-yellow { background-color: #ffd600; }
+.color-pill.color-green  { background-color: #4caf50; }
+.color-pill.color-blue   { background-color: #29b6f6; }
+.color-pill.color-pink   { background-color: #f06292; }
+.color-pill.color-purple { background-color: #ba68c8; }
 
 .note-input-wrap {
   display: flex;
