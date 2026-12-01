@@ -4691,11 +4691,13 @@ const App = {
 
     this.currentDetailMessage = msgData;
 
+    const footerEl = document.getElementById('message-detail-footer');
     const saveCardBtn = document.getElementById('btn-save-verse-card');
     const replyCardBtn = document.getElementById('btn-reply-verse-card');
     const readBibleBtn = document.getElementById('btn-go-read-bible');
 
     if (msgData.isVerseGift && msgData.verseGift) {
+      if (footerEl) footerEl.classList.add('has-verse-card-actions');
       const vg = msgData.verseGift;
       contentEl.innerHTML = `
         <div style="margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
@@ -4719,6 +4721,7 @@ const App = {
         readBibleBtn.textContent = `📖 ${vg.bookName} ${vg.chapter}장 읽기`;
       }
     } else {
+      if (footerEl) footerEl.classList.remove('has-verse-card-actions');
       const safeContent = (msgData.content || '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
@@ -6237,6 +6240,8 @@ const App = {
       ${this.buildVerseCardHtml(card)}
     `;
 
+    const footerEl = document.getElementById('message-detail-footer');
+    if (footerEl) footerEl.classList.add('has-verse-card-actions');
     const saveCardBtn = document.getElementById('btn-save-verse-card');
     const replyCardBtn = document.getElementById('btn-reply-verse-card');
     const readBibleBtn = document.getElementById('btn-go-read-bible');

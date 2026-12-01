@@ -6854,15 +6854,34 @@ body {
   border: 1px solid #f9a8d4;
 }
 
-/* 상세 모달 하단 말씀 카드 전용 액션 버튼 */
-.message-detail-footer {
+/* 상세 모달 하단 말씀 카드 전용 액션 버튼 (상단 3버튼 균등 + 하단 말씀 읽기 전체폭) */
+.message-detail-footer.has-verse-card-actions {
   flex-wrap: wrap;
-  gap: 6px !important;
+  gap: 8px !important;
+}
+
+.message-detail-footer.has-verse-card-actions .btn-msg-delete,
+.message-detail-footer.has-verse-card-actions .btn-msg-verse-action {
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 6px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.message-detail-footer.has-verse-card-actions .btn-msg-read-bible {
+  flex: 1 0 100%;
+  width: 100%;
+  order: 10;
+  justify-content: center;
 }
 
 .btn-msg-verse-action {
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 12.5px;
   font-weight: 800;
   cursor: pointer;
