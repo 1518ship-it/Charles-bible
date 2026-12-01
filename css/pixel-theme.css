@@ -7508,13 +7508,40 @@ body {
 .theme-christmas .verse-card-note-box { background: #fef2f2; border: 1.5px dashed #dc2626; color: #7f1d1d; }
 .theme-christmas .vc-note-prefix { background: #166534; color: #fef08a; }
 
-/* 🎄 메리 성탄절 카드 전용 실시간 반짝이 전구 · 황금 별빛 · 콘페티 애니메이션 */
-.verse-card-xmas-fx-layer {
+/* 🎄 메리 성탄절 카드 전용 4면 테두리 반짝이 픽셀 전구 & 상단 가랜드 애니메이션 */
+.vc-xmas-border-lights {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 3;
-  overflow: hidden;
+  z-index: 5;
+}
+
+.vc-xmas-border-bulb {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 0;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.75), 0 0 6px var(--bulb-glow, #fef08a);
+}
+
+.vc-xmas-border-bulb.odd {
+  animation: xmasBorderBulbTwinkle 1.4s ease-in-out infinite;
+}
+
+.vc-xmas-border-bulb.even {
+  animation: xmasBorderBulbTwinkle 1.4s ease-in-out 0.7s infinite;
+}
+
+@keyframes xmasBorderBulbTwinkle {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.85), 0 0 8px var(--bulb-glow, #fef08a), 0 0 12px rgba(254, 240, 138, 0.65);
+  }
+  50% {
+    opacity: 0.32;
+    box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.25);
+  }
 }
 
 .vc-xmas-bulb.odd {
@@ -7537,51 +7564,6 @@ body {
 @keyframes xmasStarGlow {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.55; }
-}
-
-.vc-xmas-twinkle-star {
-  position: absolute;
-  width: 4px;
-  height: 4px;
-  border-radius: 0;
-  box-shadow:
-    0 -3px 0 rgba(254, 240, 138, 0.85),
-    0 3px 0 rgba(254, 240, 138, 0.85),
-    -3px 0 0 rgba(254, 240, 138, 0.85),
-    3px 0 0 rgba(254, 240, 138, 0.85);
-  animation: xmasTwinklePop ease-in-out infinite;
-}
-
-@keyframes xmasTwinklePop {
-  0%, 100% { transform: scale(0.4); opacity: 0.15; }
-  50% { transform: scale(1.1); opacity: 0.95; }
-}
-
-.vc-xmas-confetti {
-  position: absolute;
-  top: -10px;
-  width: 5px;
-  height: 5px;
-  border-radius: 0;
-  opacity: 0.85;
-  animation: xmasConfettiFall linear infinite;
-}
-
-@keyframes xmasConfettiFall {
-  0% {
-    transform: translateY(-10px) translateX(0) rotate(0deg);
-    opacity: 0;
-  }
-  12% {
-    opacity: 0.9;
-  }
-  85% {
-    opacity: 0.8;
-  }
-  100% {
-    transform: translateY(330px) translateX(-18px) rotate(270deg);
-    opacity: 0;
-  }
 }
 
 /* 7) ❄️ 눈 내리는 도트 편지지 (2 달란트 스페셜 · 펼치면 순수 도트 눈송이 낙하!) */

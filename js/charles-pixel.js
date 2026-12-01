@@ -3304,24 +3304,29 @@ function buildPixelVerseCardHtml(card) {
     }
     fxLayerHtml = `<div class="verse-card-snow-layer" aria-hidden="true">${fStr}</div>`;
   } else if (themeId === 'christmas') {
-    // ✨ 황금 별빛 & 성탄 반짝이 콘페티 도트 파티클
-    const colors = ['#facc15', '#ef4444', '#22c55e', '#fde047', '#f59e0b'];
-    let xStr = '';
-    for (let i = 0; i < 18; i++) {
-      const left = ((i * 21 + 6) % 90) + 5;
-      const top = ((i * 19 + 8) % 82) + 6;
-      const color = colors[i % colors.length];
-      const dur = (1.8 + (i % 4) * 0.6).toFixed(1);
-      const delay = (-(i * 0.35)).toFixed(2);
-      const isStar = (i % 3 === 0);
-      if (isStar) {
-        xStr += `<span class="vc-xmas-twinkle-star" style="left:${left}%;top:${top}%;background:${color};animation-duration:${dur}s;animation-delay:${delay}s;"></span>`;
-      } else {
-        const fallDur = (4.2 + (i % 4) * 0.9).toFixed(1);
-        xStr += `<span class="vc-xmas-confetti" style="left:${left}%;background:${color};animation-duration:${fallDur}s;animation-delay:${delay}s;"></span>`;
-      }
+    // 💡 테두리 4면(상·하·좌·우)을 따라 교차 점멸하는 픽셀 성탄 전구 프레임!
+    const bulbColors = ['#ef4444', '#facc15', '#4ade80', '#38bdf8', '#fde047'];
+    let bStr = '';
+    let idx = 0;
+    const makeBulb = (posStyle) => {
+      const c = bulbColors[idx % bulbColors.length];
+      const phase = (idx % 2 === 0) ? 'odd' : 'even';
+      idx++;
+      return `<span class="vc-xmas-border-bulb ${phase}" style="${posStyle}background:${c};--bulb-glow:${c};"></span>`;
+    };
+    // 상단 7개, 하단 7개
+    for (let i = 0; i < 7; i++) {
+      const pct = (12 + i * 12.66).toFixed(1);
+      bStr += makeBulb(`top:1px;left:${pct}%;transform:translateX(-50%);`);
+      bStr += makeBulb(`bottom:1px;left:${pct}%;transform:translateX(-50%);`);
     }
-    fxLayerHtml = `<div class="verse-card-xmas-fx-layer" aria-hidden="true">${xStr}</div>`;
+    // 좌측 5개, 우측 5개
+    for (let i = 0; i < 5; i++) {
+      const pct = (18 + i * 16).toFixed(1);
+      bStr += makeBulb(`left:1px;top:${pct}%;transform:translateY(-50%);`);
+      bStr += makeBulb(`right:1px;top:${pct}%;transform:translateY(-50%);`);
+    }
+    fxLayerHtml = `<div class="vc-xmas-border-lights" aria-hidden="true">${bStr}</div>`;
   }
 
   return `
