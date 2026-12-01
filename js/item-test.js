@@ -816,7 +816,7 @@ const ItemStudio = {
     grid.innerHTML = Object.values(VERSE_CARD_THEMES).map(t => {
       const sv = sampleVerses[t.id] || sampleVerses.default;
       const statusPill = t.released !== false
-        ? `<span style="font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#166534;">메인 앱 공개 중 (무료)</span>`
+        ? `<span style="font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#166534;">메인 앱 출시 완료 (${t.cost === 0 ? '무료' : `🪙 ${t.cost} 달란트`})</span>`
         : `<span style="font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#fef3c7;color:#b45309;">연구소 전용 · 발송당 ${t.cost} 달란트</span>`;
 
       const cardHtml = buildPixelVerseCardHtml({

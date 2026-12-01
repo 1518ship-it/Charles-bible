@@ -6046,12 +6046,14 @@ const App = {
     }
 
     if (submitBtn) {
-      const targetName = this._sendVerseState.recipientName;
-      const costText = theme.cost > 0 ? `🪙 ${theme.cost} 달란트` : '무료';
       submitBtn.disabled = !this._sendVerseState.recipientId || !v;
-      submitBtn.textContent = targetName
-        ? `💌 ${targetName}님에게 말씀 카드 보내기 (${costText})`
-        : `받는 지체를 선택해 주세요 (${costText})`;
+      if (!this._sendVerseState.recipientId) {
+        submitBtn.textContent = '받는 지체를 선택해 주세요';
+      } else if (theme.cost > 0) {
+        submitBtn.textContent = `💌 말씀카드 보내기 (🪙 ${theme.cost} 달란트)`;
+      } else {
+        submitBtn.textContent = '💌 말씀카드 보내기';
+      }
     }
   },
 
