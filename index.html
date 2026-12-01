@@ -27,7 +27,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Pretendard & Minimal Theme -->
-  <link rel="stylesheet" href="css/pixel-theme.css?v=12.8">
+  <link rel="stylesheet" href="css/pixel-theme.css?v=12.9">
 </head>
 
 <body>
@@ -554,6 +554,10 @@
             <button type="button" class="verse-tool-btn" id="btn-verse-tool-note" title="묵상 노트 작성">
               <span class="tool-icon">📝</span>
               <span class="tool-label">노트</span>
+            </button>
+            <button type="button" class="verse-tool-btn verse-tool-send" id="btn-verse-tool-send" title="친구에게 말씀 카드 보내기">
+              <span class="tool-icon">💌</span>
+              <span class="tool-label">보내기</span>
             </button>
             <button type="button" class="verse-tool-btn" id="btn-verse-tool-copy" title="구절 복사">
               <span class="tool-icon">📋</span>
@@ -1300,9 +1304,25 @@
         </div>
 
         <div class="modal-body">
+          <!-- 쪽지함 서브 탭: 전체 소식 vs 말씀 카드 보관함 -->
+          <div class="msg-inbox-tabs" role="tablist">
+            <button type="button" class="msg-inbox-tab active" data-inbox-tab="all" onclick="App.switchInboxTab('all')">
+              📬 전체 소식
+            </button>
+            <button type="button" class="msg-inbox-tab" data-inbox-tab="cards" onclick="App.switchInboxTab('cards')">
+              💌 말씀 카드함 <span id="inbox-saved-cards-count" class="inbox-tab-badge">0</span>
+            </button>
+          </div>
+
           <div id="section-notifications" class="modal-section-content active">
             <div id="notifications-list" class="notif-list">
               <!-- 알림 리스트 렌더링 -->
+            </div>
+          </div>
+
+          <div id="section-verse-cards" class="modal-section-content" style="display: none;">
+            <div id="saved-verse-cards-list" class="saved-verse-cards-list">
+              <!-- 저장된 말씀 카드 보관함 렌더링 -->
             </div>
           </div>
         </div>
@@ -1325,9 +1345,15 @@
         <div class="modal-body message-detail-body" id="message-detail-content">
           <!-- 상세 내용 동적 주입 -->
         </div>
-        <div class="modal-footer message-detail-footer">
+        <div class="modal-footer message-detail-footer" id="message-detail-footer">
           <button type="button" id="btn-delete-current-message" class="btn-msg-delete" title="메세지 삭제">
             🗑️ 삭제
+          </button>
+          <button type="button" id="btn-save-verse-card" class="btn-msg-verse-action save" style="display: none;" onclick="App.toggleSaveCurrentVerseCard()">
+            🔖 카드 저장
+          </button>
+          <button type="button" id="btn-reply-verse-card" class="btn-msg-verse-action reply" style="display: none;" onclick="App.replyToCurrentVerseCard()">
+            💌 답장
           </button>
           <button type="button" id="btn-go-read-bible" class="btn-msg-read-bible" title="말씀 읽으러 가기">
             📖 말씀 읽으러 가기
@@ -1656,17 +1682,141 @@
             <!-- JS 동적 주입 -->
           </div>
 
-          <!-- 친구 응원 & 풀 보내기 액션 버튼 및 즐겨찾기(★) 토글 버튼 -->
-          <div id="friend-modal-action-box" style="margin-top: 14px; display: flex; gap: 8px;">
-            <button type="button" id="btn-friend-modal-star" class="btn-friend-star-action"
-              onclick="App.toggleCurrentFriendStar()" title="내 양떼목장 즐겨찾기(★) 고정">
-              <span id="friend-modal-star-icon">⭐</span>
-              <span id="friend-modal-star-text">즐겨찾기</span>
-            </button>
-            <button type="button" id="btn-friend-modal-cheer" class="btn-friend-cheer-action" style="flex: 1;">
-              🌿 응원과 풀 보내기
+          <!-- 친구 응원 & 풀 보내기 / 말씀 카드 보내기 / 즐겨찾기 액션 버튼 -->
+          <div id="friend-modal-action-box" style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; gap: 8px;">
+              <button type="button" id="btn-friend-modal-star" class="btn-friend-star-action"
+                onclick="App.toggleCurrentFriendStar()" title="내 양떼목장 즐겨찾기(★) 고정">
+                <span id="friend-modal-star-icon">⭐</span>
+                <span id="friend-modal-star-text">즐겨찾기</span>
+              </button>
+              <button type="button" id="btn-friend-modal-cheer" class="btn-friend-cheer-action" style="flex: 1;">
+                🌿 응원과 풀 보내기
+              </button>
+            </div>
+            <button type="button" id="btn-friend-modal-send-verse" class="btn-friend-send-verse-action"
+              onclick="App.openSendVerseModal({ recipientId: App.currentFriendDetailId, recipientName: App.currentFriendDetailName })">
+              💌 말씀 카드 보내기
             </button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 💌 서로 말씀 카드 보내기 모달 ==================== -->
+    <div id="send-verse-modal-overlay" class="modal-overlay" style="display: none; z-index: 10005;"
+      onclick="if(event.target===this) App.closeSendVerseModal()">
+      <div class="modal-sheet send-verse-sheet">
+        <div class="modal-header">
+          <div style="font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 7px;">
+            <span>💌</span>
+            <span>말씀 카드 보내기</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span class="send-verse-talent-chip" id="send-verse-talent-balance">🪙 0 달란트</span>
+            <button type="button" class="btn-icon-close" onclick="App.closeSendVerseModal()" title="닫기">&times;</button>
+          </div>
+        </div>
+
+        <div class="modal-body send-verse-body">
+          <!-- 1. 받는 지체 선택 -->
+          <div class="sv-section">
+            <div class="sv-label-row">
+              <span class="sv-label">1. 누구에게 보낼까요?</span>
+              <span class="sv-selected-pill" id="sv-selected-recipient-pill">선택해 주세요</span>
+            </div>
+            <input type="text" id="sv-friend-search" class="sv-input" placeholder="이름, 닉네임, 셀 검색..."
+              oninput="App.renderSendVerseFriendList(this.value)">
+            <div id="sv-friend-chips" class="sv-friend-chips">
+              <!-- JS 동적 주입 -->
+            </div>
+          </div>
+
+          <!-- 2. 보낼 말씀 선택 -->
+          <div class="sv-section">
+            <div class="sv-label-row">
+              <span class="sv-label">2. 어떤 말씀을 보낼까요?</span>
+              <span class="sv-selected-pill gold" id="sv-selected-verse-pill">말씀 미선택</span>
+            </div>
+
+            <div class="sv-picker-tabs" id="sv-picker-tabs">
+              <button type="button" class="sv-picker-tab active" data-mode="current" id="sv-tab-current" onclick="App.switchVersePickerMode('current')" style="display: none;">
+                📌 선택한 구절
+              </button>
+              <button type="button" class="sv-picker-tab" data-mode="highlights" onclick="App.switchVersePickerMode('highlights')">
+                ✨ 내 하이라이트
+              </button>
+              <button type="button" class="sv-picker-tab" data-mode="recommended" onclick="App.switchVersePickerMode('recommended')">
+                🎲 추천 말씀
+              </button>
+              <button type="button" class="sv-picker-tab" data-mode="browse" onclick="App.switchVersePickerMode('browse')">
+                📖 성경 직접 선택
+              </button>
+            </div>
+
+            <!-- 선택된 구절 요약 박스 (리더 진입 시) -->
+            <div id="sv-picker-current" class="sv-picker-panel" style="display: none;">
+              <div id="sv-current-verse-box" class="sv-current-verse-box"></div>
+            </div>
+
+            <!-- 내 하이라이트/노트 리스트 -->
+            <div id="sv-picker-highlights" class="sv-picker-panel" style="display: none;">
+              <div id="sv-highlights-list" class="sv-verse-option-list"></div>
+            </div>
+
+            <!-- 추천 말씀 12구절 -->
+            <div id="sv-picker-recommended" class="sv-picker-panel" style="display: none;">
+              <div id="sv-recommended-list" class="sv-verse-option-list"></div>
+            </div>
+
+            <!-- 신구약 66권 직접 선택 -->
+            <div id="sv-picker-browse" class="sv-picker-panel" style="display: none;">
+              <div class="sv-browse-row">
+                <select id="sv-browse-book" class="sv-select" onchange="App.onSendVerseBookChange(this.value)"></select>
+                <select id="sv-browse-chapter" class="sv-select" style="width: 84px; flex: none;" onchange="App.onSendVerseChapterChange()"></select>
+                <select id="sv-browse-verse" class="sv-select" style="width: 84px; flex: none;" onchange="App.onSendVerseVerseChange()"></select>
+              </div>
+              <div id="sv-browse-preview-text" class="sv-browse-preview-text">구절을 선택하면 본문이 표시됩니다.</div>
+            </div>
+          </div>
+
+          <!-- 3. 편지지 테마 7종 선택 (무료 기본 + 달란트 1회 소모 테마 6종) -->
+          <div class="sv-section">
+            <div class="sv-label-row">
+              <span class="sv-label">3. 편지지 테마 선택</span>
+              <span class="sv-hint-mini">기본 무료 · 특별 테마 1회 발송 소모</span>
+            </div>
+            <div id="sv-theme-grid" class="sv-theme-grid">
+              <!-- JS 동적 주입 (7종 테마) -->
+            </div>
+          </div>
+
+          <!-- 4. 짧은 한마디 편지 -->
+          <div class="sv-section">
+            <div class="sv-label-row">
+              <span class="sv-label">4. 짧은 한마디 편지 (선택)</span>
+              <span class="sv-hint-mini" id="sv-note-counter">0 / 120</span>
+            </div>
+            <textarea id="sv-note-input" class="sv-textarea" rows="2" maxlength="120"
+              placeholder="지체에게 전하고 싶은 따뜻한 축복이나 응원을 적어보세요! (예: 오늘도 주님 안에서 평안하길 기도할게 🐑✨)"
+              oninput="App.onSendVerseNoteInput()"></textarea>
+          </div>
+
+          <!-- 5. 실시간 말씀 카드 미리보기 -->
+          <div class="sv-section">
+            <div class="sv-label-row">
+              <span class="sv-label">👀 말씀 카드 미리보기</span>
+            </div>
+            <div id="sv-live-card-preview">
+              <!-- 실시간 카드 HTML 주입 -->
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer send-verse-footer">
+          <button type="button" id="btn-submit-send-verse" class="btn-submit-send-verse" onclick="App.submitSendVerseCard()">
+            💌 말씀 카드 보내기 (무료)
+          </button>
         </div>
       </div>
     </div>
@@ -2162,9 +2312,9 @@
   <script src="js/bible-notes.js?v=9.0"></script>
   <script src="js/charles-pixel.js?v=12.4"></script>
   <script src="js/auth.js?v=12.4"></script>
-  <script src="js/storage.js?v=12.4"></script>
-  <script src="js/talent.js?v=12.5"></script>
-  <script src="js/app.js?v=13.5"></script>
+  <script src="js/storage.js?v=12.5"></script>
+  <script src="js/talent.js?v=12.6"></script>
+  <script src="js/app.js?v=13.6"></script>
 
 </body>
 

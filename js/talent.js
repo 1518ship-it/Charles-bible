@@ -483,6 +483,66 @@ const CHRISTMAS_EVENT_CONFIG = {
   chaptersPerBonusPoint: 10
 };
 
+// 💌 서로 말씀 보내기 편지지 테마 7종 (기본 무료 + 감성 4종 1달란트 + 겨울 스페셜 2종 2달란트, 1회 발송 소모)
+const VERSE_CARD_THEMES = {
+  default: {
+    id: 'default',
+    name: '기본 편지지',
+    icon: '✉️',
+    cost: 0,
+    tier: 'free',
+    desc: '언제든 무료로 보낼 수 있는 클래식 픽셀 편지지'
+  },
+  sunlight: {
+    id: 'sunlight',
+    name: '따스한 햇살',
+    icon: '🌅',
+    cost: 1,
+    tier: 'standard',
+    desc: '포근한 크림 양피지와 앤틱 골드 프레임 편지지'
+  },
+  pasture: {
+    id: 'pasture',
+    name: '푸른 초장',
+    icon: '🌿',
+    cost: 1,
+    tier: 'standard',
+    desc: '싱그러운 에메랄드 민트 찰스 목장 감성 편지지'
+  },
+  starlight: {
+    id: 'starlight',
+    name: '베들레헴 밤하늘',
+    icon: '🌌',
+    cost: 1,
+    tier: 'standard',
+    desc: '깊은 밤하늘 위로 금빛 별빛이 반짝이는 편지지'
+  },
+  blossom: {
+    id: 'blossom',
+    name: '은혜의 봄빛',
+    icon: '🌸',
+    cost: 1,
+    tier: 'standard',
+    desc: '사랑과 위로를 담은 포근한 로즈 파스텔 편지지'
+  },
+  christmas: {
+    id: 'christmas',
+    name: '메리 성탄절 카드',
+    icon: '🎄',
+    cost: 2,
+    tier: 'special',
+    desc: '성탄 레드·그린 프레임과 황금 리본 장식 특별 카드'
+  },
+  snowfall: {
+    id: 'snowfall',
+    name: '눈 내리는 편지지',
+    icon: '❄️',
+    cost: 2,
+    tier: 'special',
+    desc: '편지지를 펼치면 하얀 눈송이가 사뿐사뿐 내리는 특별 편지지'
+  }
+};
+
 const TalentService = {
   // 현재 유저 키 헬퍼
   getUserKey(key) {
@@ -530,6 +590,11 @@ const TalentService = {
             spent += TALENT_ITEMS[itemId].price;
           }
         }
+      }
+
+      // 말씀 편지지 테마 발송에 정상 소모된 달란트도 차감 반영
+      if (claims.verse_card_spent_talents) {
+        spent += Math.max(0, parseInt(claims.verse_card_spent_talents, 10) || 0);
       }
 
       return Math.max(0, minEarned - spent);
@@ -1671,9 +1736,51 @@ const TalentService = {
       dailyCap: CHRISTMAS_EVENT_CONFIG.dailyCheerCap,
       totalPoints: stats.totalPoints
     };
+  },
+
+  // ==================== 6. 💌 말씀 편지지 테마 달란트 결제 (1회 발송 소모) ====================
+  getVerseCardTheme(themeId) {
+    return VERSE_CARD_THEMES[themeId] || VERSE_CARD_THEMES.default;
+  },
+
+  payForVerseCardTheme(themeId) {
+    const theme = this.getVerseCardTheme(themeId);
+    const cost = Math.max(0, Number(theme.cost) || 0);
+    if (cost === 0) {
+      return { success: true, cost: 0, theme, remaining: this.getTalents() };
+    }
+
+    const currentTalents = this.getTalents();
+    if (currentTalents < cost) {
+      return {
+        success: false,
+        cost,
+        theme,
+        remaining: currentTalents,
+        error: `달란트가 부족해요! (${theme.name}: ${cost} 달란트 필요 / 보유 ${currentTalents} 달란트)`
+      };
+    }
+
+    // 1) 정상 소모 기록을 먼저 반영해 Self-Healing 오작동 방지
+    const claims = this.getClaimedRecord();
+    claims.verse_card_spent_talents = Math.max(0, parseInt(claims.verse_card_spent_talents || '0', 10)) + cost;
+    this.saveClaimedRecord(claims);
+
+    // 2) 달란트 차감
+    this.spendTalents(cost);
+    if (typeof StorageService !== 'undefined' && StorageService.saveToCloud) {
+      StorageService.saveToCloud();
+    }
+
+    return {
+      success: true,
+      cost,
+      theme,
+      remaining: this.getTalents()
+    };
   }
 };
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { TalentService, TALENT_ITEMS, CHRISTMAS_EVENT_CONFIG };
+  module.exports = { TalentService, TALENT_ITEMS, CHRISTMAS_EVENT_CONFIG, VERSE_CARD_THEMES };
 }

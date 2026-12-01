@@ -52,6 +52,12 @@ const App = {
 
     this.renderAll();
     this.updateUnreadNotificationDot();
+
+    // 저장된 말씀 카드 개수 뱃지 최신화
+    const savedCountEl = document.getElementById('inbox-saved-cards-count');
+    if (savedCountEl && typeof StorageService !== 'undefined' && StorageService.getSavedVerseCards) {
+      savedCountEl.textContent = String(StorageService.getSavedVerseCards().length);
+    }
     this.updateBibleNotesSummary();
 
     // ☁️ 이미 로그인된 사용자의 경우 Supabase에서 최신 통독 진행도 및 오늘 읽은 장수 실시간 동기화
@@ -537,7 +543,12 @@ const App = {
     }
     if (btnGoReadBible) {
       btnGoReadBible.addEventListener('click', () => {
-        this.goToReadBible();
+        if (this.currentDetailMessage && this.currentDetailMessage.verseGift) {
+          const vg = this.currentDetailMessage.verseGift;
+          this.openVerseFromCard(vg.bookId, vg.chapter, vg.verse);
+        } else {
+          this.goToReadBible();
+        }
       });
     }
     if (msgDetailOverlay) {
@@ -970,6 +981,18 @@ const App = {
               this.selectedVerse.chapter,
               this.selectedVerse.verse
             );
+          }
+        });
+      }
+
+      const sendBtn = document.getElementById('btn-verse-tool-send');
+      if (sendBtn) {
+        sendBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (this.selectedVerse) {
+            const v = { ...this.selectedVerse };
+            this.hideVerseToolbar();
+            this.openSendVerseModal({ verse: v });
           }
         });
       }
@@ -4100,6 +4123,75 @@ const App = {
     return newNotif;
   },
 
+  // 💌 유저 간 말씀 카드 선물 메시지인지 판별 (관리자 로그에 남지 않도록 수신 즉시 로컬 흡수 & DB 정리)
+  isVerseGiftMessage(msg) {
+    if (!msg) return false;
+    const content = String(msg.content || msg.text || '').trim();
+    return content.startsWith('[VERSE_CARD_V1]') || !!msg.isVerseGift;
+  },
+
+  parseVerseGiftPayload(msg) {
+    if (!msg) return null;
+    if (msg.verseGift && typeof msg.verseGift === 'object') return msg.verseGift;
+    const raw = String(msg.content || msg.text || '').trim();
+    if (!raw.startsWith('[VERSE_CARD_V1]')) return null;
+    try {
+      const parsed = JSON.parse(raw.slice('[VERSE_CARD_V1]'.length));
+      return (parsed && typeof parsed === 'object') ? parsed : null;
+    } catch (e) {
+      return null;
+    }
+  },
+
+  absorbVerseGiftToLocal(m) {
+    if (!m || !m.id) return false;
+    const payload = this.parseVerseGiftPayload(m);
+    if (!payload) return false;
+
+    const notifs = this.getNotifications();
+    const localId = 'verse_' + String(m.id);
+    if (notifs.some(n => String(n.id) === localId)) {
+      return false;
+    }
+
+    const dateStr = m.created_at ? new Date(m.created_at).toLocaleString('ko-KR', {
+      month: 'numeric',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    }) : '방금 전';
+
+    const verseGift = {
+      id: localId,
+      bookId: payload.bookId || 'MAT',
+      bookName: payload.bookName || '성경',
+      chapter: Number(payload.chapter) || 1,
+      verse: Number(payload.verse) || 1,
+      verseText: payload.verseText || '',
+      note: payload.note || '',
+      theme: payload.theme || 'default',
+      senderId: payload.senderId || '',
+      senderName: payload.senderName || m.sender_name || '양떼목장 친구',
+      createdAt: payload.createdAt || m.created_at || new Date().toISOString()
+    };
+
+    const newNotif = {
+      id: localId,
+      icon: '💌',
+      isVerseGift: true,
+      verseGift,
+      sender: verseGift.senderName,
+      title: m.title || `💌 ${verseGift.senderName}님이 ${verseGift.bookName} ${verseGift.chapter}:${verseGift.verse} 말씀을 보냈어요!`,
+      text: verseGift.verseText,
+      time: dateStr,
+      read: false
+    };
+
+    notifs.unshift(newNotif);
+    this.saveNotificationsList(notifs);
+    return newNotif;
+  },
+
   // Supabase Realtime 구독: 상대방이 응원을 보내거나 새 공지가 등록되면 실시간 수신!
   setupRealtimeMessages() {
     if (typeof supabaseClient === 'undefined' || !supabaseClient) return;
@@ -4141,11 +4233,18 @@ const App = {
     const iconEl = banner.querySelector('.inapp-push-icon-box');
 
     const isCheer = msg.isCheer || this.isCheerMessage(msg);
-    if (iconEl) iconEl.textContent = isCheer ? '🌿' : (msg.target_type === 'USER' ? '💌' : '📢');
+    const isVerseGift = msg.isVerseGift || this.isVerseGiftMessage(msg);
+    if (iconEl) iconEl.textContent = isVerseGift ? '💌' : (isCheer ? '🌿' : (msg.target_type === 'USER' ? '💌' : '📢'));
     if (titleEl) titleEl.textContent = msg.title || '새 알림이 도착했어요!';
     if (descEl) {
-      const rawBody = msg.content || msg.text || '';
-      const summary = rawBody.split('\n')[0].slice(0, 38);
+      let summary = '';
+      if (isVerseGift) {
+        const vg = this.parseVerseGiftPayload(msg);
+        summary = vg ? `"${(vg.verseText || '').slice(0, 34)}"` : '터치하여 말씀 카드를 펼쳐보세요!';
+      } else {
+        const rawBody = msg.content || msg.text || '';
+        summary = rawBody.split('\n')[0].slice(0, 38);
+      }
       descEl.textContent = summary || '터치하여 메세지를 확인해보세요.';
     }
 
@@ -4255,31 +4354,45 @@ const App = {
 
       if (!error && Array.isArray(data)) {
         const cheerRows = [];
+        const verseGiftRows = [];
         const adminRows = [];
 
         data.forEach(m => {
-          if (this.isCheerMessage(m)) {
+          if (this.isVerseGiftMessage(m)) {
+            verseGiftRows.push(m);
+          } else if (this.isCheerMessage(m)) {
             cheerRows.push(m);
           } else {
             adminRows.push(m);
           }
         });
 
-        // 1) 내게 도착한 풀/응원 메시지는 유저 로컬 알림으로 흡수 후 Supabase DB에서 즉시 삭제!
-        let newlyAbsorbedCheer = null;
-        if (user && user.id && cheerRows.length > 0) {
-          const myCheers = cheerRows.filter(m => String(m.target_user_id).toLowerCase() === String(user.id).toLowerCase());
+        // 1) 내게 도착한 풀/응원 및 말씀 선물 메시지는 유저 로컬 알림으로 흡수 후 Supabase DB에서 즉시 삭제!
+        let newlyAbsorbedUserMsg = null;
+        if (user && user.id && (cheerRows.length > 0 || verseGiftRows.length > 0)) {
           const consumedIds = [];
 
-          // 오래된 순서대로 unshift하여 최신 응원이 맨 위에 오도록 처리
+          const myCheers = cheerRows.filter(m => String(m.target_user_id).toLowerCase() === String(user.id).toLowerCase());
           for (let i = myCheers.length - 1; i >= 0; i--) {
             const cMsg = myCheers[i];
             const absorbed = this.absorbCheerMessageToLocal(cMsg);
             if (absorbed) {
-              newlyAbsorbedCheer = { ...absorbed, isSystem: true, content: absorbed.text };
+              newlyAbsorbedUserMsg = { ...absorbed, isSystem: true, content: absorbed.text };
             }
             if (cMsg.id !== undefined && cMsg.id !== null) {
               consumedIds.push(cMsg.id);
+            }
+          }
+
+          const myVerseGifts = verseGiftRows.filter(m => String(m.target_user_id).toLowerCase() === String(user.id).toLowerCase());
+          for (let i = myVerseGifts.length - 1; i >= 0; i--) {
+            const vMsg = myVerseGifts[i];
+            const absorbed = this.absorbVerseGiftToLocal(vMsg);
+            if (absorbed) {
+              newlyAbsorbedUserMsg = { ...absorbed, isSystem: true, content: absorbed.text };
+            }
+            if (vMsg.id !== undefined && vMsg.id !== null) {
+              consumedIds.push(vMsg.id);
             }
           }
 
@@ -4290,9 +4403,9 @@ const App = {
               .in('id', consumedIds)
               .then(({ error: delErr }) => {
                 if (delErr) {
-                  console.warn('응원 메시지 임시 행 정리 경고:', delErr);
+                  console.warn('유저 간 메시지 임시 행 정리 경고:', delErr);
                 } else {
-                  console.log(`🌿 [응원 메시지 유저 로컬 흡수 및 DB 정리 완료] (${consumedIds.length}건)`);
+                  console.log(`💌 [응원/말씀 선물 유저 로컬 흡수 및 DB 정리 완료] (${consumedIds.length}건)`);
                 }
               });
           }
@@ -4304,8 +4417,8 @@ const App = {
         const readIds = this.getReadAdminMsgIds();
         const deletedIds = this.getDeletedAdminMsgIds();
 
-        if (newlyAbsorbedCheer) {
-          this.triggerInAppNotification(newlyAbsorbedCheer);
+        if (newlyAbsorbedUserMsg) {
+          this.triggerInAppNotification(newlyAbsorbedUserMsg);
         } else if (this.hasInitializedMsgFetch) {
           const newUnread = adminRows.filter(m => !prevIds.has(String(m.id)) && !readIds.includes(String(m.id)) && !deletedIds.includes(String(m.id)));
           if (newUnread.length > 0) {
@@ -4325,6 +4438,12 @@ const App = {
         this.hasInitializedMsgFetch = true;
         this.cloudAdminMessages = adminRows;
         this.updateUnreadNotificationDot();
+
+    // 저장된 말씀 카드 개수 뱃지 최신화
+    const savedCountEl = document.getElementById('inbox-saved-cards-count');
+    if (savedCountEl && typeof StorageService !== 'undefined' && StorageService.getSavedVerseCards) {
+      savedCountEl.textContent = String(StorageService.getSavedVerseCards().length);
+    }
 
         // 모달이 열려있는 상태라면 바로 렌더링 갱신
         const msgOverlay = document.getElementById('message-modal-overlay');
@@ -4359,6 +4478,12 @@ const App = {
     }
     this.renderNotifications();
     this.updateUnreadNotificationDot();
+
+    // 저장된 말씀 카드 개수 뱃지 최신화
+    const savedCountEl = document.getElementById('inbox-saved-cards-count');
+    if (savedCountEl && typeof StorageService !== 'undefined' && StorageService.getSavedVerseCards) {
+      savedCountEl.textContent = String(StorageService.getSavedVerseCards().length);
+    }
   },
 
   // 로컬에서 사용자가 삭제한 메시지 ID 목록 관리
@@ -4395,6 +4520,12 @@ const App = {
 
     this.renderNotifications();
     this.updateUnreadNotificationDot();
+
+    // 저장된 말씀 카드 개수 뱃지 최신화
+    const savedCountEl = document.getElementById('inbox-saved-cards-count');
+    if (savedCountEl && typeof StorageService !== 'undefined' && StorageService.getSavedVerseCards) {
+      savedCountEl.textContent = String(StorageService.getSavedVerseCards().length);
+    }
     this.showToast('메세지가 삭제되었습니다.');
   },
 
@@ -4419,6 +4550,12 @@ const App = {
 
     this.renderNotifications();
     this.updateUnreadNotificationDot();
+
+    // 저장된 말씀 카드 개수 뱃지 최신화
+    const savedCountEl = document.getElementById('inbox-saved-cards-count');
+    if (savedCountEl && typeof StorageService !== 'undefined' && StorageService.getSavedVerseCards) {
+      savedCountEl.textContent = String(StorageService.getSavedVerseCards().length);
+    }
     this.showToast('알림이 삭제되었습니다.');
   },
 
@@ -4459,12 +4596,27 @@ const App = {
 
     this.renderNotifications();
     this.updateUnreadNotificationDot();
+
+    // 저장된 말씀 카드 개수 뱃지 최신화
+    const savedCountEl = document.getElementById('inbox-saved-cards-count');
+    if (savedCountEl && typeof StorageService !== 'undefined' && StorageService.getSavedVerseCards) {
+      savedCountEl.textContent = String(StorageService.getSavedVerseCards().length);
+    }
     this.showToast('🗑️ 모든 메세지가 삭제되었습니다.');
   },
 
   // 현재 열려있는 상세 보기 창의 메시지 삭제
   deleteCurrentDetailMessage() {
     if (!this.currentDetailMessage) return;
+    if (this.currentDetailMessage.isSavedCardView) {
+      if (typeof StorageService !== 'undefined' && StorageService.deleteSavedVerseCard) {
+        StorageService.deleteSavedVerseCard(this.currentDetailMessage.id);
+      }
+      this.closeMessageDetail(true);
+      this.switchInboxTab('cards');
+      this.showToast('보관함에서 말씀 카드를 삭제했습니다.');
+      return;
+    }
     if (this.currentDetailMessage.isSystem) {
       this.deleteNotification(this.currentDetailMessage.id);
     } else {
@@ -4488,14 +4640,18 @@ const App = {
       if (!item) return;
       this.markNotifRead(id);
       const isCheer = item.isCheer || this.isCheerMessage(item);
+      const isVerseGift = item.isVerseGift || this.isVerseGiftMessage(item);
+      const verseGift = isVerseGift ? this.parseVerseGiftPayload(item) : null;
       msgData = {
         id: item.id,
         isSystem: true,
+        isVerseGift,
+        verseGift,
         title: item.title || '시스템 알림',
-        badge: isCheer ? '🌿 사랑의 응원과 양 풀 도착!' : '🔔 시스템 알림',
-        badgeClass: isCheer ? 'badge-cheer' : 'badge-all',
+        badge: isVerseGift ? '💌 말씀 카드 선물 도착!' : (isCheer ? '🌿 사랑의 응원과 양 풀 도착!' : '🔔 시스템 알림'),
+        badgeClass: isVerseGift ? 'badge-verse-gift' : (isCheer ? 'badge-cheer' : 'badge-all'),
         time: item.time || '오늘',
-        sender: item.sender || (isCheer ? '양떼목장 친구' : '양떼목장 찰스'),
+        sender: item.sender || (isCheer || isVerseGift ? '양떼목장 친구' : '양떼목장 찰스'),
         content: item.text || ''
       };
     } else {
@@ -4535,25 +4691,57 @@ const App = {
 
     this.currentDetailMessage = msgData;
 
-    const safeContent = (msgData.content || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/\n/g, '<br>');
+    const saveCardBtn = document.getElementById('btn-save-verse-card');
+    const replyCardBtn = document.getElementById('btn-reply-verse-card');
+    const readBibleBtn = document.getElementById('btn-go-read-bible');
 
-    contentEl.innerHTML = `
-      <div class="message-detail-meta-box">
-        <div style="margin-bottom: 8px;">
-          <span class="notif-badge ${msgData.badgeClass}">${msgData.badge}</span>
+    if (msgData.isVerseGift && msgData.verseGift) {
+      const vg = msgData.verseGift;
+      contentEl.innerHTML = `
+        <div style="margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
+          <span class="notif-badge badge-verse-gift">💌 말씀 카드 선물</span>
+          <span style="font-size: 11.5px; color: var(--text-muted, #71717a);">${msgData.time}</span>
         </div>
-        <div class="message-detail-title">${msgData.title}</div>
-        <div class="message-detail-info-row">
-          <span>보낸이: <strong>${msgData.sender}</strong></span>
-          <span>${msgData.time}</span>
+        ${this.buildVerseCardHtml(vg)}
+      `;
+      const isSaved = (typeof StorageService !== 'undefined' && StorageService.isVerseCardSaved)
+        ? StorageService.isVerseCardSaved(vg.id || msgData.id)
+        : false;
+      if (saveCardBtn) {
+        saveCardBtn.style.display = 'inline-flex';
+        saveCardBtn.classList.toggle('saved', isSaved);
+        saveCardBtn.textContent = isSaved ? '✅ 저장됨' : '🔖 카드 저장';
+      }
+      if (replyCardBtn) {
+        replyCardBtn.style.display = vg.senderId ? 'inline-flex' : 'none';
+      }
+      if (readBibleBtn) {
+        readBibleBtn.textContent = `📖 ${vg.bookName} ${vg.chapter}장 읽기`;
+      }
+    } else {
+      const safeContent = (msgData.content || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\n/g, '<br>');
+
+      contentEl.innerHTML = `
+        <div class="message-detail-meta-box">
+          <div style="margin-bottom: 8px;">
+            <span class="notif-badge ${msgData.badgeClass}">${msgData.badge}</span>
+          </div>
+          <div class="message-detail-title">${msgData.title}</div>
+          <div class="message-detail-info-row">
+            <span>보낸이: <strong>${msgData.sender}</strong></span>
+            <span>${msgData.time}</span>
+          </div>
         </div>
-      </div>
-      <div class="message-detail-content-text">${safeContent}</div>
-    `;
+        <div class="message-detail-content-text">${safeContent}</div>
+      `;
+      if (saveCardBtn) saveCardBtn.style.display = 'none';
+      if (replyCardBtn) replyCardBtn.style.display = 'none';
+      if (readBibleBtn) readBibleBtn.textContent = '📖 말씀 읽으러 가기';
+    }
 
     // 목록 창은 닫고 상세 창 표시
     if (listOverlay) listOverlay.style.display = 'none';
@@ -4656,6 +4844,12 @@ const App = {
     notifs.unshift(notif);
     this.saveNotificationsList(notifs);
     this.updateUnreadNotificationDot();
+
+    // 저장된 말씀 카드 개수 뱃지 최신화
+    const savedCountEl = document.getElementById('inbox-saved-cards-count');
+    if (savedCountEl && typeof StorageService !== 'undefined' && StorageService.getSavedVerseCards) {
+      savedCountEl.textContent = String(StorageService.getSavedVerseCards().length);
+    }
   },
 
   updateUnreadNotificationDot() {
@@ -4703,6 +4897,12 @@ const App = {
     const readIds = this.getReadAdminMsgIds();
 
     this.updateUnreadNotificationDot();
+
+    // 저장된 말씀 카드 개수 뱃지 최신화
+    const savedCountEl = document.getElementById('inbox-saved-cards-count');
+    if (savedCountEl && typeof StorageService !== 'undefined' && StorageService.getSavedVerseCards) {
+      savedCountEl.textContent = String(StorageService.getSavedVerseCards().length);
+    }
 
     if (notifs.length === 0 && adminMsgs.length === 0) {
       listEl.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 36px 0; font-size: 13px;">받은 메세지가 없습니다.</div>';
@@ -4771,14 +4971,19 @@ const App = {
       });
     }
 
-    // 2. 유저 전용 알림 (친구들의 풀/응원 알림 & 기본 시스템 알림)
+    // 2. 유저 전용 알림 (친구들의 말씀 카드 선물 · 풀/응원 알림 & 기본 시스템 알림)
     if (notifs.length > 0) {
       html += notifs.map(n => {
-        const isCheer = n.isCheer || this.isCheerMessage(n);
-        const badgeClass = isCheer ? 'badge-cheer' : 'badge-all';
-        const badgeText = isCheer ? '🌿 사랑의 응원' : '🔔 시스템 알림';
-        const senderText = n.sender || (isCheer ? '양떼목장 친구' : '양떼목장 찰스');
-        const cardClass = isCheer ? 'notif-type-user' : '';
+        const isVerseGift = n.isVerseGift || this.isVerseGiftMessage(n);
+        const isCheer = !isVerseGift && (n.isCheer || this.isCheerMessage(n));
+        const badgeClass = isVerseGift ? 'badge-verse-gift' : (isCheer ? 'badge-cheer' : 'badge-all');
+        const badgeText = isVerseGift ? '💌 말씀 선물' : (isCheer ? '🌿 사랑의 응원' : '🔔 시스템 알림');
+        const senderText = n.sender || (isCheer || isVerseGift ? '양떼목장 친구' : '양떼목장 찰스');
+        const cardClass = (isCheer || isVerseGift) ? 'notif-type-user' : '';
+        const vg = isVerseGift ? this.parseVerseGiftPayload(n) : null;
+        const quickReadAction = (vg && vg.bookId)
+          ? `App.openVerseFromCard('${vg.bookId}', ${vg.chapter}, ${vg.verse});`
+          : `App.goToReadBible('${n.id}', true);`;
 
         return `
         <div class="notif-item notif-admin-item ${cardClass} ${n.read ? 'read' : 'unread'}" onclick="App.openMessageDetail('${n.id}', true)">
@@ -4800,11 +5005,11 @@ const App = {
                 보낸이: <strong>${senderText}</strong>
               </div>
               <div class="notif-card-actions">
-                <button type="button" class="btn-notif-quick-read" title="말씀 읽으러 가기" onclick="event.stopPropagation(); App.goToReadBible('${n.id}', true);">
-                  <span>📖 말씀 읽기</span>
+                <button type="button" class="btn-notif-quick-read" title="말씀 읽으러 가기" onclick="event.stopPropagation(); ${quickReadAction}">
+                  <span>📖 ${isVerseGift ? '이 장 읽기' : '말씀 읽기'}</span>
                 </button>
                 <button type="button" class="btn-notif-view" onclick="event.stopPropagation(); App.openMessageDetail('${n.id}', true);">
-                  <span>보기</span> <span>➔</span>
+                  <span>${isVerseGift ? '펼치기' : '보기'}</span> <span>➔</span>
                 </button>
                 <button type="button" class="btn-notif-delete-card" title="알림 삭제" onclick="event.stopPropagation(); App.deleteNotification('${n.id}');">
                   🗑️
@@ -4826,6 +5031,12 @@ const App = {
     this.saveNotificationsList(updated);
     this.renderNotifications();
     this.updateUnreadNotificationDot();
+
+    // 저장된 말씀 카드 개수 뱃지 최신화
+    const savedCountEl = document.getElementById('inbox-saved-cards-count');
+    if (savedCountEl && typeof StorageService !== 'undefined' && StorageService.getSavedVerseCards) {
+      savedCountEl.textContent = String(StorageService.getSavedVerseCards().length);
+    }
   },
 
   showToast(message) {
@@ -5360,6 +5571,771 @@ const App = {
         this.checkAndShowPushPromptModal();
       }
     }, 300);
+  },
+
+  // ==================== 💌 서로 말씀 보내기 (말씀 카드 선물 · 7종 편지지 · 보관함 · 답장) ====================
+  RECOMMENDED_VERSES: [
+    { bookId: 'PSA', bookName: '시편', chapter: 23, verse: 1, text: '여호와는 나의 목자시니 내게 부족함이 없으리로다' },
+    { bookId: 'PHP', bookName: '빌립보서', chapter: 4, verse: 13, text: '내게 능력 주시는 자 안에서 내가 모든 것을 할 수 있느니라' },
+    { bookId: 'ISA', bookName: '이사야', chapter: 41, verse: 10, text: '두려워하지 말라 내가 너와 함께 함이라 놀라지 말라 나는 네 하나님이 됨이라 내가 너를 굳세게 하리라 참으로 너를 도와 주리라 참으로 나의 의로운 오른손으로 너를 붙들리라' },
+    { bookId: 'JER', bookName: '예레미야', chapter: 29, verse: 11, text: '여호와의 말씀이니라 너희를 향한 나의 생각을 내가 아나니 평안이요 재앙이 아니니라 너희에게 미래와 희망을 주는 것이니라' },
+    { bookId: 'MAT', bookName: '마태복음', chapter: 11, verse: 28, text: '수고하고 무거운 짐 진 자들아 다 내게로 오라 내가 너희를 쉬게 하리라' },
+    { bookId: 'ROM', bookName: '로마서', chapter: 8, verse: 28, text: '우리가 알거니와 하나님을 사랑하는 자 곧 그의 뜻대로 부르심을 입은 자들에게는 모든 것이 합력하여 선을 이루느니라' },
+    { bookId: 'JOS', bookName: '여호수아', chapter: 1, verse: 9, text: '내가 네게 명령한 것이 아니냐 강하고 담대하라 두려워하지 말며 놀라지 말라 네가 어디로 가든지 네 하나님 여호와가 너와 함께 하느니라 하시니라' },
+    { bookId: 'PRO', bookName: '잠언', chapter: 3, verse: 5, text: '너는 마음을 다하여 여호와를 신뢰하고 네 명철을 의지하지 말라' },
+    { bookId: 'JHN', bookName: '요한복음', chapter: 3, verse: 16, text: '하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니 이는 그를 믿는 자마다 멸망하지 않고 영생을 얻게 하려 하심이라' },
+    { bookId: 'PSA', bookName: '시편', chapter: 119, verse: 105, text: '주의 말씀은 내 발에 등이요 내 길에 빛이니이다' },
+    { bookId: 'PHP', bookName: '빌립보서', chapter: 4, verse: 7, text: '그리하면 모든 지각에 뛰어난 하나님의 평강이 그리스도 예수 안에서 너희 마음과 생각을 지키시리라' },
+    { bookId: 'ROM', bookName: '로마서', chapter: 15, verse: 13, text: '소망의 하나님이 모든 기쁨과 평강을 믿음 안에서 너희에게 충만하게 하사 성령의 능력으로 소망이 넘치게 하시기를 원하노라' }
+  ],
+
+  _sendVerseState: null,
+  _lastVerseSendTimes: {},
+
+  _escapeHtmlSafe(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  },
+
+  async openSendVerseModal(opts = {}) {
+    if (typeof RetroAudio !== 'undefined') RetroAudio.click();
+
+    // 친구 상세 모달 / 메세지 상세 모달이 열려 있으면 닫기
+    const friendModal = document.getElementById('friend-detail-modal');
+    if (friendModal) friendModal.style.display = 'none';
+    const msgDetailModal = document.getElementById('message-detail-modal-overlay');
+    if (msgDetailModal) msgDetailModal.style.display = 'none';
+
+    const overlay = document.getElementById('send-verse-modal-overlay');
+    if (!overlay) return;
+
+    // 초기 상태 세팅
+    let initialVerse = null;
+    if (opts.verse && opts.verse.bookId) {
+      const bObj = (typeof BIBLE_BOOKS !== 'undefined') ? BIBLE_BOOKS.find(b => b.id === opts.verse.bookId) : null;
+      initialVerse = {
+        bookId: opts.verse.bookId,
+        bookName: opts.verse.bookName || (bObj ? bObj.name : opts.verse.bookId),
+        chapter: Number(opts.verse.chapter) || 1,
+        verse: Number(opts.verse.verse) || 1,
+        text: opts.verse.text || opts.verse.verseText || ''
+      };
+    }
+
+    this._sendVerseState = {
+      recipientId: opts.recipientId ? String(opts.recipientId) : null,
+      recipientName: opts.recipientName ? String(opts.recipientName) : null,
+      verse: initialVerse,
+      theme: 'default',
+      note: '',
+      pickerMode: initialVerse ? 'current' : 'recommended',
+      loadedBookData: null
+    };
+
+    // UI 초기화
+    const searchInput = document.getElementById('sv-friend-search');
+    if (searchInput) searchInput.value = '';
+    const noteInput = document.getElementById('sv-note-input');
+    if (noteInput) noteInput.value = '';
+    const noteCounter = document.getElementById('sv-note-counter');
+    if (noteCounter) noteCounter.textContent = '0 / 120';
+
+    const curTabBtn = document.getElementById('sv-tab-current');
+    if (curTabBtn) curTabBtn.style.display = initialVerse ? 'inline-block' : 'none';
+
+    // 보유 달란트 표기
+    const balEl = document.getElementById('send-verse-talent-balance');
+    const myTalents = (typeof TalentService !== 'undefined' && TalentService.getTalents) ? TalentService.getTalents() : 0;
+    if (balEl) balEl.textContent = `🪙 ${myTalents} 달란트`;
+
+    // 유저 목록 최신 로드
+    if (typeof AuthService !== 'undefined' && AuthService.getAllUsers) {
+      try { await AuthService.getAllUsers(); } catch (e) {}
+    }
+
+    this.renderSendVerseFriendList('');
+    this.renderSendVerseThemes();
+
+    // 하이라이트가 있고 리딩 중 선택한 구절이 없다면 하이라이트 탭을 기본으로 추천
+    if (!initialVerse) {
+      const myHighlights = this._getAllUserHighlightsList();
+      this._sendVerseState.pickerMode = myHighlights.length > 0 ? 'highlights' : 'recommended';
+      if (myHighlights.length > 0) {
+        this._sendVerseState.verse = myHighlights[0];
+      } else {
+        this._sendVerseState.verse = { ...this.RECOMMENDED_VERSES[0] };
+      }
+    }
+
+    this.switchVersePickerMode(this._sendVerseState.pickerMode);
+    this.renderSendVersePreview();
+    overlay.style.display = 'flex';
+  },
+
+  closeSendVerseModal() {
+    const overlay = document.getElementById('send-verse-modal-overlay');
+    if (overlay) overlay.style.display = 'none';
+  },
+
+  _getAllUserHighlightsList() {
+    if (typeof BibleNotesService === 'undefined') return [];
+    if (!BibleNotesService._cache && BibleNotesService._loadLocalData) {
+      BibleNotesService._loadLocalData();
+    }
+    const cache = BibleNotesService._cache || {};
+    return Object.values(cache)
+      .filter(it => it && it.bookId && it.verse && (it.verseText || it.text))
+      .sort((a, b) => new Date(b.updatedAt || b.updated_at || 0) - new Date(a.updatedAt || a.updated_at || 0))
+      .slice(0, 30)
+      .map(it => {
+        const bObj = (typeof BIBLE_BOOKS !== 'undefined') ? BIBLE_BOOKS.find(b => b.id === it.bookId) : null;
+        return {
+          bookId: it.bookId,
+          bookName: it.bookName || (bObj ? bObj.name : it.bookId),
+          chapter: Number(it.chapter) || 1,
+          verse: Number(it.verse) || 1,
+          text: it.verseText || it.text || ''
+        };
+      });
+  },
+
+  renderSendVerseFriendList(query = '') {
+    const wrap = document.getElementById('sv-friend-chips');
+    const pill = document.getElementById('sv-selected-recipient-pill');
+    if (!wrap || !this._sendVerseState) return;
+
+    const currentUser = (typeof AuthService !== 'undefined') ? AuthService.getCurrentUser() : null;
+    const myId = currentUser ? String(currentUser.id).toLowerCase() : '';
+    const users = (typeof AuthService !== 'undefined' && AuthService.getAllUsersLocal) ? AuthService.getAllUsersLocal() : [];
+    const starred = (typeof StorageService !== 'undefined' && StorageService.getPastureStarredFriends) ? StorageService.getPastureStarredFriends() : [];
+    const q = String(query || '').trim().toLowerCase();
+
+    const filtered = users
+      .filter(u => u && String(u.id).toLowerCase() !== myId)
+      .filter(u => {
+        if (!q) return true;
+        return String(u.nickname || '').toLowerCase().includes(q)
+          || String(u.name || '').toLowerCase().includes(q)
+          || String(u.cell || '').toLowerCase().includes(q);
+      })
+      .sort((a, b) => {
+        const aStar = starred.includes(String(a.id)) ? 1 : 0;
+        const bStar = starred.includes(String(b.id)) ? 1 : 0;
+        if (aStar !== bStar) return bStar - aStar;
+        return String(a.nickname || a.name || '').localeCompare(String(b.nickname || b.name || ''), 'ko');
+      });
+
+    if (pill) {
+      pill.textContent = this._sendVerseState.recipientName ? `To. ${this._sendVerseState.recipientName}` : '선택해 주세요';
+    }
+
+    if (filtered.length === 0) {
+      wrap.innerHTML = `<div style="font-size: 12px; color: var(--text-muted); padding: 6px 2px;">검색된 지체가 없습니다.</div>`;
+      return;
+    }
+
+    const selId = String(this._sendVerseState.recipientId || '').toLowerCase();
+    wrap.innerHTML = filtered.map(u => {
+      const displayName = u.nickname || u.name || u.id;
+      const isStar = starred.includes(String(u.id));
+      const isSel = String(u.id).toLowerCase() === selId;
+      const safeId = this._escapeHtmlSafe(u.id);
+      const safeName = this._escapeHtmlSafe(displayName);
+      return `
+        <button type="button" class="sv-friend-chip ${isSel ? 'active' : ''}"
+          onclick="App.selectSendVerseRecipient('${safeId}', '${safeName}')">
+          ${isStar ? '⭐ ' : ''}${safeName}${u.cell ? ` <span style="opacity:0.7;font-size:10.5px;">(${this._escapeHtmlSafe(u.cell)})</span>` : ''}
+        </button>
+      `;
+    }).join('');
+  },
+
+  selectSendVerseRecipient(userId, userName) {
+    if (!this._sendVerseState) return;
+    if (typeof RetroAudio !== 'undefined') RetroAudio.click();
+    this._sendVerseState.recipientId = String(userId);
+    this._sendVerseState.recipientName = String(userName);
+    const searchInput = document.getElementById('sv-friend-search');
+    this.renderSendVerseFriendList(searchInput ? searchInput.value : '');
+    this.renderSendVersePreview();
+  },
+
+  switchVersePickerMode(mode) {
+    if (!this._sendVerseState) return;
+    this._sendVerseState.pickerMode = mode;
+
+    document.querySelectorAll('#sv-picker-tabs .sv-picker-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mode === mode);
+    });
+
+    ['current', 'highlights', 'recommended', 'browse'].forEach(m => {
+      const el = document.getElementById(`sv-picker-${m}`);
+      if (el) el.style.display = (m === mode) ? 'block' : 'none';
+    });
+
+    if (mode === 'current') {
+      const box = document.getElementById('sv-current-verse-box');
+      const v = this._sendVerseState.verse;
+      if (box && v) {
+        box.innerHTML = `<strong>${this._escapeHtmlSafe(v.bookName)} ${v.chapter}:${v.verse}</strong><br>${this._escapeHtmlSafe(v.text)}`;
+      }
+    } else if (mode === 'highlights') {
+      this.renderSendVerseHighlights();
+    } else if (mode === 'recommended') {
+      this.renderSendVerseRecommended();
+    } else if (mode === 'browse') {
+      this.initSendVerseBrowser();
+    }
+  },
+
+  renderSendVerseHighlights() {
+    const listEl = document.getElementById('sv-highlights-list');
+    if (!listEl || !this._sendVerseState) return;
+    const items = this._getAllUserHighlightsList();
+    if (items.length === 0) {
+      listEl.innerHTML = `<div style="font-size:12px;color:var(--text-muted);text-align:center;padding:16px 8px;">아직 형광펜이나 노트로 저장한 말씀이 없어요.<br><strong>🎲 추천 말씀</strong>이나 <strong>📖 성경 직접 선택</strong>을 이용해 보세요!</div>`;
+      return;
+    }
+    const cur = this._sendVerseState.verse;
+    listEl.innerHTML = items.map((v, idx) => {
+      const active = cur && cur.bookId === v.bookId && Number(cur.chapter) === v.chapter && Number(cur.verse) === v.verse;
+      return `
+        <button type="button" class="sv-verse-option ${active ? 'active' : ''}" onclick="App.pickVerseFromHighlight(${idx})">
+          <div class="sv-verse-option-ref">${this._escapeHtmlSafe(v.bookName)} ${v.chapter}:${v.verse}</div>
+          <div class="sv-verse-option-text">${this._escapeHtmlSafe(v.text)}</div>
+        </button>
+      `;
+    }).join('');
+  },
+
+  pickVerseFromHighlight(idx) {
+    const items = this._getAllUserHighlightsList();
+    if (items[idx]) {
+      this._sendVerseState.verse = { ...items[idx] };
+      this.renderSendVerseHighlights();
+      this.renderSendVersePreview();
+    }
+  },
+
+  renderSendVerseRecommended() {
+    const listEl = document.getElementById('sv-recommended-list');
+    if (!listEl || !this._sendVerseState) return;
+    const cur = this._sendVerseState.verse;
+    listEl.innerHTML = this.RECOMMENDED_VERSES.map((v, idx) => {
+      const active = cur && cur.bookId === v.bookId && Number(cur.chapter) === v.chapter && Number(cur.verse) === v.verse;
+      return `
+        <button type="button" class="sv-verse-option ${active ? 'active' : ''}" onclick="App.pickVerseFromRecommended(${idx})">
+          <div class="sv-verse-option-ref">${this._escapeHtmlSafe(v.bookName)} ${v.chapter}:${v.verse}</div>
+          <div class="sv-verse-option-text">${this._escapeHtmlSafe(v.text)}</div>
+        </button>
+      `;
+    }).join('');
+  },
+
+  pickVerseFromRecommended(idx) {
+    const v = this.RECOMMENDED_VERSES[idx];
+    if (v) {
+      this._sendVerseState.verse = { ...v };
+      this.renderSendVerseRecommended();
+      this.renderSendVersePreview();
+    }
+  },
+
+  async initSendVerseBrowser() {
+    const bookSel = document.getElementById('sv-browse-book');
+    if (!bookSel || typeof BIBLE_BOOKS === 'undefined') return;
+    if (bookSel.options.length === 0) {
+      const otBooks = BIBLE_BOOKS.filter(b => b.testament === 'OT');
+      const ntBooks = BIBLE_BOOKS.filter(b => b.testament === 'NT');
+      bookSel.innerHTML = `
+        <optgroup label="── 구약 성경 (39권) ──">
+          ${otBooks.map(b => `<option value="${b.id}">${b.name}</option>`).join('')}
+        </optgroup>
+        <optgroup label="── 신약 성경 (27권) ──">
+          ${ntBooks.map(b => `<option value="${b.id}">${b.name}</option>`).join('')}
+        </optgroup>
+      `;
+      const defaultBook = (this._sendVerseState && this._sendVerseState.verse && this._sendVerseState.verse.bookId) || 'PSA';
+      bookSel.value = defaultBook;
+    }
+    await this.onSendVerseBookChange(bookSel.value);
+  },
+
+  async onSendVerseBookChange(bookId) {
+    const chapSel = document.getElementById('sv-browse-chapter');
+    const previewEl = document.getElementById('sv-browse-preview-text');
+    const book = (typeof BIBLE_BOOKS !== 'undefined') ? BIBLE_BOOKS.find(b => b.id === bookId) : null;
+    if (!book || !chapSel) return;
+
+    let opts = '';
+    for (let c = 1; c <= book.chapters; c++) {
+      opts += `<option value="${c}">${c}장</option>`;
+    }
+    chapSel.innerHTML = opts;
+    if (this._sendVerseState && this._sendVerseState.verse && this._sendVerseState.verse.bookId === bookId) {
+      chapSel.value = String(this._sendVerseState.verse.chapter || 1);
+    }
+
+    if (previewEl) previewEl.textContent = `${book.name} 말씀을 불러오는 중...`;
+    try {
+      this._sendVerseState.loadedBookData = await BibleTextService.loadBookData(bookId);
+      this.onSendVerseChapterChange();
+    } catch (e) {
+      if (previewEl) previewEl.textContent = '말씀 데이터를 불러오지 못했습니다.';
+    }
+  },
+
+  onSendVerseChapterChange() {
+    const bookSel = document.getElementById('sv-browse-book');
+    const chapSel = document.getElementById('sv-browse-chapter');
+    const verseSel = document.getElementById('sv-browse-verse');
+    const previewEl = document.getElementById('sv-browse-preview-text');
+    if (!bookSel || !chapSel || !verseSel || !this._sendVerseState) return;
+
+    const bookData = this._sendVerseState.loadedBookData;
+    const chNum = Number(chapSel.value) || 1;
+    let verses = [];
+
+    if (bookData && Array.isArray(bookData.chapters)) {
+      const chObj = bookData.chapters.find(c => Number(c.chapter) === chNum) || bookData.chapters[chNum - 1];
+      if (chObj && Array.isArray(chObj.verses)) verses = chObj.verses;
+    } else if (bookData && bookData[chNum]) {
+      verses = Object.entries(bookData[chNum]).map(([v, text]) => ({ verse: Number(v), text }));
+    }
+
+    if (verses.length === 0) {
+      verseSel.innerHTML = '<option value="1">1절</option>';
+      if (previewEl) previewEl.textContent = '해당 장의 구절을 찾을 수 없습니다.';
+      return;
+    }
+
+    verseSel.innerHTML = verses.map(v => `<option value="${v.verse}">${v.verse}절</option>`).join('');
+    if (this._sendVerseState.verse && this._sendVerseState.verse.bookId === bookSel.value && Number(this._sendVerseState.verse.chapter) === chNum) {
+      const hasV = verses.some(v => Number(v.verse) === Number(this._sendVerseState.verse.verse));
+      if (hasV) verseSel.value = String(this._sendVerseState.verse.verse);
+    }
+    this._sendVerseState.loadedChapterVerses = verses;
+    this.onSendVerseVerseChange();
+  },
+
+  onSendVerseVerseChange() {
+    const bookSel = document.getElementById('sv-browse-book');
+    const chapSel = document.getElementById('sv-browse-chapter');
+    const verseSel = document.getElementById('sv-browse-verse');
+    const previewEl = document.getElementById('sv-browse-preview-text');
+    if (!bookSel || !chapSel || !verseSel || !this._sendVerseState) return;
+
+    const book = (typeof BIBLE_BOOKS !== 'undefined') ? BIBLE_BOOKS.find(b => b.id === bookSel.value) : null;
+    const chNum = Number(chapSel.value) || 1;
+    const vNum = Number(verseSel.value) || 1;
+    const list = this._sendVerseState.loadedChapterVerses || [];
+    const found = list.find(v => Number(v.verse) === vNum) || list[0];
+    if (!found || !book) return;
+
+    this._sendVerseState.verse = {
+      bookId: book.id,
+      bookName: book.name,
+      chapter: chNum,
+      verse: Number(found.verse),
+      text: found.text || ''
+    };
+    if (previewEl) {
+      previewEl.innerHTML = `<strong>${this._escapeHtmlSafe(book.name)} ${chNum}:${found.verse}</strong> ${this._escapeHtmlSafe(found.text)}`;
+    }
+    this.renderSendVersePreview();
+  },
+
+  renderSendVerseThemes() {
+    const grid = document.getElementById('sv-theme-grid');
+    if (!grid || !this._sendVerseState || typeof VERSE_CARD_THEMES === 'undefined') return;
+    const curTheme = this._sendVerseState.theme || 'default';
+
+    grid.innerHTML = Object.values(VERSE_CARD_THEMES).map(t => {
+      const isSel = curTheme === t.id;
+      const isSpecial = t.tier === 'special';
+      const costClass = t.cost === 0 ? 'free' : (isSpecial ? 'special' : 'paid');
+      const costLabel = t.cost === 0 ? '무료' : `🪙 ${t.cost}`;
+      return `
+        <button type="button" class="sv-theme-btn ${isSel ? 'active' : ''} ${isSpecial ? 'special' : ''}"
+          onclick="App.selectSendVerseTheme('${t.id}')" title="${this._escapeHtmlSafe(t.desc)}">
+          <span class="sv-theme-left">
+            <span>${t.icon}</span>
+            <span class="sv-theme-name">${this._escapeHtmlSafe(t.name)}</span>
+          </span>
+          <span class="sv-theme-cost ${costClass}">${costLabel}</span>
+        </button>
+      `;
+    }).join('');
+  },
+
+  selectSendVerseTheme(themeId) {
+    if (!this._sendVerseState) return;
+    if (typeof RetroAudio !== 'undefined') RetroAudio.click();
+    this._sendVerseState.theme = themeId;
+    this.renderSendVerseThemes();
+    this.renderSendVersePreview();
+  },
+
+  onSendVerseNoteInput() {
+    if (!this._sendVerseState) return;
+    const ta = document.getElementById('sv-note-input');
+    const counter = document.getElementById('sv-note-counter');
+    const val = ta ? ta.value : '';
+    this._sendVerseState.note = val;
+    if (counter) counter.textContent = `${val.length} / 120`;
+    this.renderSendVersePreview();
+  },
+
+  // 💌 7종 테마 말씀 카드 HTML 생성 (눈 내리는 편지지 theme-snowfall 실시간 눈송이 레이어 포함!)
+  buildVerseCardHtml(card) {
+    const themeId = card.theme || 'default';
+    const themeObj = (typeof VERSE_CARD_THEMES !== 'undefined' && VERSE_CARD_THEMES[themeId])
+      ? VERSE_CARD_THEMES[themeId]
+      : { name: '기본 편지지', icon: '✉️' };
+
+    const safeRef = `${this._escapeHtmlSafe(card.bookName || '성경')} ${Number(card.chapter) || 1}:${Number(card.verse) || 1}`;
+    const safeText = this._escapeHtmlSafe(card.verseText || card.text || '');
+    const safeNote = this._escapeHtmlSafe(card.note || '').replace(/\n/g, '<br>');
+    const safeSender = this._escapeHtmlSafe(card.senderName || '양떼목장 지체');
+    const dateLabel = card.createdAt
+      ? new Date(card.createdAt).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' })
+      : '오늘';
+
+    // ❄️ 눈 내리는 편지지: 편지지를 펼치는 순간 실시간 눈송이 파티클 생성!
+    let snowHtml = '';
+    if (themeId === 'snowfall') {
+      const flakes = ['❄', '❅', '•', '❄', '•', '❆'];
+      let fStr = '';
+      for (let i = 0; i < 20; i++) {
+        const left = ((i * 19 + 7) % 94) + 3;
+        const size = 9 + (i % 4) * 3;
+        const dur = (3.8 + (i % 5) * 0.9).toFixed(1);
+        const delay = (-(i * 0.45)).toFixed(2);
+        const sym = flakes[i % flakes.length];
+        fStr += `<span class="vc-flake" style="left:${left}%;font-size:${size}px;animation-duration:${dur}s;animation-delay:${delay}s;">${sym}</span>`;
+      }
+      snowHtml = `<div class="verse-card-snow-layer" aria-hidden="true">${fStr}</div>`;
+    }
+
+    return `
+      <div class="verse-card-frame theme-${this._escapeHtmlSafe(themeId)}">
+        ${snowHtml}
+        <div class="verse-card-inner">
+          <div class="verse-card-top-row">
+            <span class="verse-card-ref-badge">📖 ${safeRef}</span>
+            <span class="verse-card-theme-tag">${themeObj.icon} ${this._escapeHtmlSafe(themeObj.name)}</span>
+          </div>
+          <div class="verse-card-quote">“${safeText}”</div>
+          ${safeNote ? `<div class="verse-card-note-box">💬 ${safeNote}</div>` : ''}
+          <div class="verse-card-footer-row">
+            <span>From. ${safeSender} 🐑</span>
+            <span>${dateLabel}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
+  renderSendVersePreview() {
+    const previewWrap = document.getElementById('sv-live-card-preview');
+    const versePill = document.getElementById('sv-selected-verse-pill');
+    const submitBtn = document.getElementById('btn-submit-send-verse');
+    if (!this._sendVerseState) return;
+
+    const currentUser = (typeof AuthService !== 'undefined') ? AuthService.getCurrentUser() : null;
+    const senderName = (currentUser && (currentUser.nickname || currentUser.name)) || '나';
+    const v = this._sendVerseState.verse;
+    const theme = (typeof TalentService !== 'undefined' && TalentService.getVerseCardTheme)
+      ? TalentService.getVerseCardTheme(this._sendVerseState.theme)
+      : { id: 'default', cost: 0, name: '기본 편지지' };
+
+    if (versePill) {
+      versePill.textContent = v ? `${v.bookName} ${v.chapter}:${v.verse}` : '말씀 미선택';
+    }
+
+    if (previewWrap) {
+      if (v) {
+        previewWrap.innerHTML = this.buildVerseCardHtml({
+          bookName: v.bookName,
+          chapter: v.chapter,
+          verse: v.verse,
+          verseText: v.text,
+          note: this._sendVerseState.note,
+          theme: this._sendVerseState.theme,
+          senderName,
+          createdAt: new Date().toISOString()
+        });
+      } else {
+        previewWrap.innerHTML = `<div style="text-align:center;color:var(--text-muted);font-size:12px;padding:18px;">보낼 말씀을 선택하면 미리보기가 나타납니다.</div>`;
+      }
+    }
+
+    if (submitBtn) {
+      const targetName = this._sendVerseState.recipientName;
+      const costText = theme.cost > 0 ? `🪙 ${theme.cost} 달란트` : '무료';
+      submitBtn.disabled = !this._sendVerseState.recipientId || !v;
+      submitBtn.textContent = targetName
+        ? `💌 ${targetName}님에게 말씀 카드 보내기 (${costText})`
+        : `받는 지체를 선택해 주세요 (${costText})`;
+    }
+  },
+
+  async submitSendVerseCard() {
+    if (!this._sendVerseState) return;
+    const { recipientId, recipientName, verse, theme, note } = this._sendVerseState;
+    if (!recipientId || !verse) {
+      this.showToast('받는 지체와 보낼 말씀을 모두 선택해 주세요!');
+      return;
+    }
+
+    const currentUser = (typeof AuthService !== 'undefined') ? AuthService.getCurrentUser() : null;
+    const senderId = currentUser ? String(currentUser.id) : '';
+    const senderName = (currentUser && (currentUser.nickname || currentUser.name)) || '친구';
+
+    if (senderId && senderId.toLowerCase() === String(recipientId).toLowerCase()) {
+      this.showToast('다른 양떼목장 지체에게 따뜻한 말씀을 선물해 보세요! 🐑💌');
+      return;
+    }
+
+    // 5초 연속 발송 도배 방지
+    const now = Date.now();
+    const coolKey = String(recipientId).toLowerCase();
+    if (this._lastVerseSendTimes[coolKey] && now - this._lastVerseSendTimes[coolKey] < 5000) {
+      this.showToast('방금 말씀을 보냈어요! 잠시 후 다시 보낼 수 있어요 💌');
+      return;
+    }
+
+    // 달란트 테마 1회 발송 결제 확인 및 차감
+    let spentCost = 0;
+    if (typeof TalentService !== 'undefined' && TalentService.payForVerseCardTheme) {
+      const payRes = TalentService.payForVerseCardTheme(theme);
+      if (!payRes.success) {
+        this.showToast(payRes.error || '달란트가 부족해 이 편지지를 사용할 수 없어요!');
+        return;
+      }
+      spentCost = payRes.cost || 0;
+    }
+
+    this._lastVerseSendTimes[coolKey] = now;
+    if (typeof RetroAudio !== 'undefined') RetroAudio.click();
+
+    const refLabel = `${verse.bookName} ${verse.chapter}:${verse.verse}`;
+    const cardPayload = {
+      bookId: verse.bookId,
+      bookName: verse.bookName,
+      chapter: Number(verse.chapter) || 1,
+      verse: Number(verse.verse) || 1,
+      verseText: verse.text || '',
+      note: String(note || '').trim().slice(0, 120),
+      theme: theme || 'default',
+      senderId,
+      senderName,
+      createdAt: new Date().toISOString()
+    };
+
+    const msgTitle = `💌 ${senderName}님이 ${refLabel} 말씀을 보냈어요!`;
+    const encodedContent = '[VERSE_CARD_V1]' + JSON.stringify(cardPayload);
+
+    // 1) Supabase admin_messages를 통한 실시간 전달
+    if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+      try {
+        const { error } = await supabaseClient
+          .from('admin_messages')
+          .insert([{
+            target_type: 'USER',
+            target_user_id: String(recipientId),
+            title: msgTitle,
+            content: encodedContent,
+            sender_name: senderName
+          }]);
+        if (error) {
+          console.warn('말씀 카드 Supabase 전송 실패:', error);
+        }
+      } catch (err) {
+        console.warn('말씀 카드 전송 예외:', err);
+      }
+
+      // 2) 백그라운드 휴대폰 Web Push 알림 발송
+      const pushBody = cardPayload.note
+        ? `"${cardPayload.verseText.slice(0, 45)}" — ${cardPayload.note}`
+        : `"${cardPayload.verseText.slice(0, 70)}" (${refLabel})`;
+      this.triggerWebPush({
+        target_type: 'USER',
+        target_user_id: String(recipientId),
+        title: msgTitle,
+        body: pushBody,
+        url: './index.html?openMessages=1'
+      });
+    }
+
+    // 3) 12월 크리스마스 트리 이벤트 장식 포인트 연동 (+1P, 하루 최대 3명 합산)
+    let xmasBonusText = '';
+    if (typeof TalentService !== 'undefined' && TalentService.recordCheerForChristmas) {
+      const xmasRes = TalentService.recordCheerForChristmas(recipientId);
+      if (xmasRes && xmasRes.awarded) {
+        xmasBonusText = ` · 🎄트리 +1P (${xmasRes.todayCount}/${xmasRes.dailyCap})`;
+      }
+    }
+
+    this.closeSendVerseModal();
+    if (typeof this.updateHomeTalentsUI === 'function') this.updateHomeTalentsUI();
+    this.spawnCheerEffect();
+
+    const costNotice = spentCost > 0 ? ` (-${spentCost} 달란트)` : '';
+    this.showToast(`💌 ${recipientName}님께 ${refLabel} 말씀 카드를 보냈어요!${costNotice}${xmasBonusText}`);
+  },
+
+  // 쪽지함 서브 탭 전환 (전체 소식 vs 말씀 카드 보관함)
+  switchInboxTab(tab) {
+    document.querySelectorAll('.msg-inbox-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.inboxTab === tab);
+    });
+    const notifSec = document.getElementById('section-notifications');
+    const cardsSec = document.getElementById('section-verse-cards');
+    if (notifSec) notifSec.style.display = (tab === 'all') ? 'block' : 'none';
+    if (cardsSec) cardsSec.style.display = (tab === 'cards') ? 'block' : 'none';
+    if (tab === 'cards') {
+      this.renderSavedVerseCards();
+    }
+  },
+
+  renderSavedVerseCards() {
+    const listEl = document.getElementById('saved-verse-cards-list');
+    const badgeEl = document.getElementById('inbox-saved-cards-count');
+    if (!listEl) return;
+
+    const cards = (typeof StorageService !== 'undefined' && StorageService.getSavedVerseCards)
+      ? StorageService.getSavedVerseCards()
+      : [];
+    if (badgeEl) badgeEl.textContent = String(cards.length);
+
+    if (cards.length === 0) {
+      listEl.innerHTML = `
+        <div style="text-align: center; color: var(--text-muted); padding: 38px 14px; font-size: 13px; line-height: 1.65;">
+          아직 보관함에 저장된 말씀 카드가 없어요 💌<br>
+          친구가 보낸 말씀 카드를 열고 <strong>[🔖 카드 저장]</strong>을 누르면<br>
+          이곳에 소중히 영구 보관됩니다!
+        </div>
+      `;
+      return;
+    }
+
+    listEl.innerHTML = cards.map(c => {
+      const safeId = this._escapeHtmlSafe(c.id);
+      return `
+        <div class="saved-verse-card-item" onclick="App.openSavedVerseCardDetail('${safeId}')">
+          ${this.buildVerseCardHtml(c)}
+        </div>
+      `;
+    }).join('');
+  },
+
+  openSavedVerseCardDetail(cardId) {
+    const cards = (typeof StorageService !== 'undefined' && StorageService.getSavedVerseCards)
+      ? StorageService.getSavedVerseCards()
+      : [];
+    const card = cards.find(c => String(c.id) === String(cardId));
+    if (!card) return;
+
+    const detailOverlay = document.getElementById('message-detail-modal-overlay');
+    const contentEl = document.getElementById('message-detail-content');
+    const listOverlay = document.getElementById('message-modal-overlay');
+    if (!detailOverlay || !contentEl) return;
+
+    const dateStr = card.createdAt ? new Date(card.createdAt).toLocaleString('ko-KR', {
+      month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'
+    }) : '보관된 말씀';
+
+    this.currentDetailMessage = {
+      id: card.id,
+      isSystem: true,
+      isSavedCardView: true,
+      isVerseGift: true,
+      verseGift: card,
+      title: `${card.bookName} ${card.chapter}:${card.verse}`,
+      sender: card.senderName || '양떼목장 친구',
+      time: dateStr
+    };
+
+    contentEl.innerHTML = `
+      <div style="margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
+        <span class="notif-badge badge-verse-gift">🔖 보관된 말씀 카드</span>
+        <span style="font-size: 11.5px; color: var(--text-muted, #71717a);">${dateStr}</span>
+      </div>
+      ${this.buildVerseCardHtml(card)}
+    `;
+
+    const saveCardBtn = document.getElementById('btn-save-verse-card');
+    const replyCardBtn = document.getElementById('btn-reply-verse-card');
+    const readBibleBtn = document.getElementById('btn-go-read-bible');
+    if (saveCardBtn) {
+      saveCardBtn.style.display = 'inline-flex';
+      saveCardBtn.classList.add('saved');
+      saveCardBtn.textContent = '✅ 저장됨';
+    }
+    if (replyCardBtn) replyCardBtn.style.display = card.senderId ? 'inline-flex' : 'none';
+    if (readBibleBtn) readBibleBtn.textContent = `📖 ${card.bookName} ${card.chapter}장 읽기`;
+
+    if (listOverlay) listOverlay.style.display = 'none';
+    detailOverlay.style.display = 'flex';
+  },
+
+  toggleSaveCurrentVerseCard() {
+    if (!this.currentDetailMessage || !this.currentDetailMessage.verseGift) return;
+    const vg = this.currentDetailMessage.verseGift;
+    const cardId = vg.id || this.currentDetailMessage.id;
+    const btn = document.getElementById('btn-save-verse-card');
+
+    if (StorageService.isVerseCardSaved(cardId)) {
+      StorageService.deleteSavedVerseCard(cardId);
+      if (btn) {
+        btn.classList.remove('saved');
+        btn.textContent = '🔖 카드 저장';
+      }
+      this.showToast('말씀 카드 보관함에서 제거했어요.');
+    } else {
+      StorageService.saveVerseCard({ ...vg, id: cardId });
+      if (btn) {
+        btn.classList.add('saved');
+        btn.textContent = '✅ 저장됨';
+      }
+      this.showToast('🔖 내 말씀 카드 보관함에 영구 저장했어요! ✨');
+    }
+
+    const badgeEl = document.getElementById('inbox-saved-cards-count');
+    if (badgeEl) badgeEl.textContent = String(StorageService.getSavedVerseCards().length);
+  },
+
+  replyToCurrentVerseCard() {
+    if (!this.currentDetailMessage || !this.currentDetailMessage.verseGift) return;
+    const vg = this.currentDetailMessage.verseGift;
+    this.openSendVerseModal({
+      recipientId: vg.senderId,
+      recipientName: vg.senderName
+    });
+  },
+
+  async openVerseFromCard(bookId, chapter, verse) {
+    if (typeof RetroAudio !== 'undefined') RetroAudio.click();
+    const detailOverlay = document.getElementById('message-detail-modal-overlay');
+    const listOverlay = document.getElementById('message-modal-overlay');
+    if (detailOverlay) detailOverlay.style.display = 'none';
+    if (listOverlay) listOverlay.style.display = 'none';
+
+    await this.openReader(bookId, Number(chapter) || 1);
+
+    setTimeout(() => {
+      const targetRow = document.querySelector(`#reader-verses-container [data-verse="${Number(verse) || 1}"]`);
+      if (targetRow) {
+        targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        targetRow.classList.add('verse-jump-highlight');
+        setTimeout(() => targetRow.classList.remove('verse-jump-highlight'), 2400);
+      }
+    }, 280);
   }
 };
 

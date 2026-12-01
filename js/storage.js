@@ -653,6 +653,7 @@ const StorageService = {
         inventory: rawInventory || [],
         quest_claims: typeof TalentService !== 'undefined' ? TalentService.getClaimedRecord() : JSON.parse(localStorage.getItem(this.getUserKey('quest_claims')) || '{}'),
         christmas_tree: christmasTreeData,
+        verse_cards: this.getSavedVerseCards ? this.getSavedVerseCards() : [],
         updated_at: localStorage.getItem(this.getUserKey('talents_updated_at')) || new Date().toISOString()
       };
 
@@ -854,6 +855,12 @@ const StorageService = {
           parseInt(localClaims.weekly_streak_cycle || 0, 10),
           parseInt(remoteClaims.weekly_streak_cycle || 0, 10)
         );
+        if (localClaims.verse_card_spent_talents || remoteClaims.verse_card_spent_talents) {
+          mergedClaims.verse_card_spent_talents = Math.max(
+            parseInt(localClaims.verse_card_spent_talents || 0, 10),
+            parseInt(remoteClaims.verse_card_spent_talents || 0, 10)
+          );
+        }
         if (localClaims.weekly_streak_claimed_at || remoteClaims.weekly_streak_claimed_at) {
           mergedClaims.weekly_streak_claimed_at = localClaims.weekly_streak_claimed_at || remoteClaims.weekly_streak_claimed_at;
         }
@@ -1042,6 +1049,30 @@ const StorageService = {
             hasNewerLocalData = true;
           }
           localStorage.setItem(`charles_user_${uid}_christmas_tree`, JSON.stringify(mergedTree));
+        }
+
+        // 10-3) 💌 저장된 말씀 카드 보관함 무결점 합집합 병합 (최신 50장 유지)
+        const remoteCards = (remoteTalentMeta && Array.isArray(remoteTalentMeta.verse_cards))
+          ? remoteTalentMeta.verse_cards
+          : [];
+        let localCards = [];
+        try {
+          localCards = JSON.parse(localStorage.getItem(`charles_user_${uid}_verse_cards`) || '[]');
+          if (!Array.isArray(localCards)) localCards = [];
+        } catch (e) { localCards = []; }
+
+        if (remoteCards.length > 0 || localCards.length > 0) {
+          const cardMap = new Map();
+          [...remoteCards, ...localCards].forEach(c => {
+            if (c && c.id) cardMap.set(String(c.id), c);
+          });
+          const mergedCards = Array.from(cardMap.values())
+            .sort((a, b) => new Date(b.savedAt || b.createdAt || 0) - new Date(a.savedAt || a.createdAt || 0))
+            .slice(0, 50);
+          if (mergedCards.length !== remoteCards.length) {
+            hasNewerLocalData = true;
+          }
+          localStorage.setItem(`charles_user_${uid}_verse_cards`, JSON.stringify(mergedCards));
         }
 
         // 11) 자정 평가 재확인
@@ -1669,6 +1700,61 @@ const StorageService = {
     localStorage.removeItem(`charles_user_${uid}_inventory`);
     localStorage.removeItem(`charles_user_${uid}_quest_claims`);
     this.scheduleCloudSync();
+  },
+
+  // ==================== 8. 💌 받은 말씀 카드 보관함 (최대 50장, 클라우드 동기화) ====================
+  getSavedVerseCards() {
+    try {
+      const str = localStorage.getItem(this.getUserKey('verse_cards'));
+      const list = str ? JSON.parse(str) : [];
+      return Array.isArray(list) ? list : [];
+    } catch (e) {
+      return [];
+    }
+  },
+
+  isVerseCardSaved(cardId) {
+    if (!cardId) return false;
+    return this.getSavedVerseCards().some(c => c && String(c.id) === String(cardId));
+  },
+
+  saveVerseCard(card) {
+    if (!card || !card.bookId) return { success: false };
+    const list = this.getSavedVerseCards();
+    const cardId = String(card.id || `vc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`);
+    const existsIdx = list.findIndex(c => c && String(c.id) === cardId);
+    const entry = {
+      id: cardId,
+      bookId: card.bookId,
+      bookName: card.bookName || '',
+      chapter: Number(card.chapter) || 1,
+      verse: Number(card.verse) || 1,
+      verseText: String(card.verseText || ''),
+      note: String(card.note || ''),
+      theme: card.theme || 'default',
+      senderId: card.senderId || '',
+      senderName: card.senderName || '양떼목장 친구',
+      createdAt: card.createdAt || new Date().toISOString(),
+      savedAt: new Date().toISOString()
+    };
+
+    if (existsIdx >= 0) {
+      list[existsIdx] = entry;
+    } else {
+      list.unshift(entry);
+    }
+    const trimmed = list.slice(0, 50);
+    localStorage.setItem(this.getUserKey('verse_cards'), JSON.stringify(trimmed));
+    this.saveToCloud();
+    return { success: true, card: entry, count: trimmed.length };
+  },
+
+  deleteSavedVerseCard(cardId) {
+    const list = this.getSavedVerseCards();
+    const filtered = list.filter(c => c && String(c.id) !== String(cardId));
+    localStorage.setItem(this.getUserKey('verse_cards'), JSON.stringify(filtered));
+    this.scheduleCloudSync();
+    return { success: true, count: filtered.length };
   },
 
   // 예약된 동기화 즉시 강제 전송
