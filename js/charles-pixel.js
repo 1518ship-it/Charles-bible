@@ -3272,7 +3272,6 @@ function buildPixelVerseCardHtml(card) {
         <div class="vc-top-art-wrap">${decor.topArt}</div>
         <div class="verse-card-top-row">
           <span class="verse-card-ref-badge">📖 ${safeRef}</span>
-          <span class="verse-card-theme-tag">${_vcEscapeHtml(themeObj.name)}</span>
         </div>
         <div class="verse-card-quote">“${safeText}”</div>
         ${safeNote ? `<div class="verse-card-note-box"><span class="vc-note-prefix">P.S.</span> ${safeNote}</div>` : ''}
