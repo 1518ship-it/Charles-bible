@@ -7462,16 +7462,20 @@ body {
 /* 7종 편지지 테마 선택 그리드 */
 .sv-theme-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 7px;
 }
 
 .sv-theme-btn {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 8px 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 10px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   border-radius: 10px;
   border: 1.5px solid var(--border-color, #e4e4e7);
   background: var(--card-bg, #ffffff);
@@ -7502,12 +7506,13 @@ body {
 .sv-theme-left {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  width: 100%;
   min-width: 0;
 }
 
 .sv-theme-name {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
   overflow: hidden;
@@ -7516,12 +7521,13 @@ body {
 
 .sv-theme-cost {
   flex: none;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 800;
-  padding: 2px 6px;
+  padding: 2px 8px;
   border-radius: 999px;
   background: #f4f4f5;
   color: #52525b;
+  white-space: nowrap;
 }
 
 .sv-theme-cost.free {

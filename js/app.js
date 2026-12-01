@@ -5971,7 +5971,7 @@ const App = {
       const isSel = curTheme === t.id;
       const isSpecial = t.tier === 'special';
       const costClass = t.cost === 0 ? 'free' : (isSpecial ? 'special' : 'paid');
-      const costLabel = t.cost === 0 ? '무료' : `🪙 ${t.cost}`;
+      const costLabel = t.cost === 0 ? '무료' : `🪙 ${t.cost} 달란트`;
       return `
         <button type="button" class="sv-theme-btn ${isSel ? 'active' : ''} ${isSpecial ? 'special' : ''}"
           onclick="App.selectSendVerseTheme('${t.id}')" title="${this._escapeHtmlSafe(t.desc)}">
