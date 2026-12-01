@@ -3762,11 +3762,10 @@ body {
   pointer-events: auto;
   position: relative;
   display: inline-flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   width: 50px;
-  height: 54px;
+  height: 50px;
   border-radius: 16px;
   background: radial-gradient(circle at 50% 35%, rgba(224, 242, 254, 0.96), rgba(186, 230, 253, 0.85));
   border: 1.5px solid rgba(56, 189, 248, 0.65);
@@ -3796,7 +3795,6 @@ body {
   display: block;
   image-rendering: pixelated;
   shape-rendering: crispEdges;
-  margin-top: -3px;
 }
 
 .snowglobe-event-tag {
