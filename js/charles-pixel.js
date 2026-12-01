@@ -3304,29 +3304,99 @@ function buildPixelVerseCardHtml(card) {
     }
     fxLayerHtml = `<div class="verse-card-snow-layer" aria-hidden="true">${fStr}</div>`;
   } else if (themeId === 'christmas') {
-    // 💡 테두리 4면(상·하·좌·우)을 따라 교차 점멸하는 픽셀 성탄 전구 프레임!
-    const bulbColors = ['#ef4444', '#facc15', '#4ade80', '#38bdf8', '#fde047'];
-    let bStr = '';
-    let idx = 0;
-    const makeBulb = (posStyle) => {
-      const c = bulbColors[idx % bulbColors.length];
-      const phase = (idx % 2 === 0) ? 'odd' : 'even';
-      idx++;
-      return `<span class="vc-xmas-border-bulb ${phase}" style="${posStyle}background:${c};--bulb-glow:${c};"></span>`;
+    // 💡 테두리 4면에 줄(와이어)로 감겨 늘어뜨려진 픽셀 성탄 전구 가랜드 프레임!
+    const bulbColors = ['#ef4444', '#facc15', '#4ade80', '#38bdf8', '#fde047', '#f472b6'];
+
+    // 가로(상/하) 줄 전구 SVG 생성기 (viewBox 120x14, 7개 곡선 스웨그 + 소켓 + 매달린 픽셀 전구)
+    const buildHorizStringSvg = (isBottom) => {
+      let wire = '';
+      let bulbs = '';
+      const segs = 6;
+      const segW = 120 / segs;
+      for (let s = 0; s < segs; s++) {
+        const x0 = s * segW;
+        // 픽셀 계단식 처짐 곡선 와이어 (10스텝)
+        for (let k = 0; k < 10; k++) {
+          const frac = k / 9;
+          const wx = +(x0 + frac * segW).toFixed(1);
+          const sag = Math.round(Math.sin(frac * Math.PI) * 3.5);
+          const wy = isBottom ? (11 - sag) : (2 + sag);
+          wire += `<rect x="${wx}" y="${wy}" width="2.2" height="1.2" fill="#0f291e"/>`;
+        }
+        // 각 곡선 정점에 소켓 + 매달린 전구
+        const bx = +(x0 + segW * 0.5).toFixed(1);
+        const by = isBottom ? 7 : 6;
+        const c = bulbColors[(s + (isBottom ? 3 : 0)) % bulbColors.length];
+        const phase = (s % 2 === 0) ? 'odd' : 'even';
+        if (isBottom) {
+          bulbs += `
+            <g class="vc-xmas-str-bulb ${phase}" style="--bulb-glow:${c};">
+              <rect x="${bx - 1}" y="${by}" width="2" height="1.5" fill="#1e293b"/>
+              <rect x="${bx - 1.6}" y="${by - 3.2}" width="3.2" height="3.2" fill="${c}"/>
+              <rect x="${bx - 0.8}" y="${by - 4.2}" width="1.6" height="1.2" fill="${c}"/>
+              <rect x="${bx - 0.9}" y="${by - 2.6}" width="1" height="1" fill="#ffffff"/>
+            </g>`;
+        } else {
+          bulbs += `
+            <g class="vc-xmas-str-bulb ${phase}" style="--bulb-glow:${c};">
+              <rect x="${bx - 1}" y="${by}" width="2" height="1.5" fill="#1e293b"/>
+              <rect x="${bx - 1.6}" y="${by + 1.5}" width="3.2" height="3.2" fill="${c}"/>
+              <rect x="${bx - 0.8}" y="${by + 4.5}" width="1.6" height="1.2" fill="${c}"/>
+              <rect x="${bx - 0.9}" y="${by + 2.1}" width="1" height="1" fill="#ffffff"/>
+            </g>`;
+        }
+      }
+      return `<svg class="vc-xmas-str-svg ${isBottom ? 'bottom' : 'top'}" viewBox="0 0 120 14" preserveAspectRatio="none" shape-rendering="crispEdges">${wire}${bulbs}</svg>`;
     };
-    // 상단 7개, 하단 7개
-    for (let i = 0; i < 7; i++) {
-      const pct = (12 + i * 12.66).toFixed(1);
-      bStr += makeBulb(`top:1px;left:${pct}%;transform:translateX(-50%);`);
-      bStr += makeBulb(`bottom:1px;left:${pct}%;transform:translateX(-50%);`);
-    }
-    // 좌측 5개, 우측 5개
-    for (let i = 0; i < 5; i++) {
-      const pct = (18 + i * 16).toFixed(1);
-      bStr += makeBulb(`left:1px;top:${pct}%;transform:translateY(-50%);`);
-      bStr += makeBulb(`right:1px;top:${pct}%;transform:translateY(-50%);`);
-    }
-    fxLayerHtml = `<div class="vc-xmas-border-lights" aria-hidden="true">${bStr}</div>`;
+
+    // 세로(좌/우) 줄 전구 SVG 생성기 (viewBox 14x100, 4개 곡선 스웨그 + 매달린 픽셀 전구)
+    const buildVertStringSvg = (isRight) => {
+      let wire = '';
+      let bulbs = '';
+      const segs = 4;
+      const segH = 100 / segs;
+      for (let s = 0; s < segs; s++) {
+        const y0 = s * segH;
+        for (let k = 0; k < 10; k++) {
+          const frac = k / 9;
+          const wy = +(y0 + frac * segH).toFixed(1);
+          const sag = Math.round(Math.sin(frac * Math.PI) * 3.0);
+          const wx = isRight ? (11 - sag) : (2 + sag);
+          wire += `<rect x="${wx}" y="${wy}" width="1.2" height="2.6" fill="#0f291e"/>`;
+        }
+        const by = +(y0 + segH * 0.5).toFixed(1);
+        const bx = isRight ? 7 : 6;
+        const c = bulbColors[(s + (isRight ? 2 : 1)) % bulbColors.length];
+        const phase = (s % 2 === 0) ? 'even' : 'odd';
+        if (isRight) {
+          bulbs += `
+            <g class="vc-xmas-str-bulb ${phase}" style="--bulb-glow:${c};">
+              <rect x="${bx}" y="${by - 1}" width="1.5" height="2" fill="#1e293b"/>
+              <rect x="${bx - 3.2}" y="${by - 1.6}" width="3.2" height="3.2" fill="${c}"/>
+              <rect x="${bx - 4.2}" y="${by - 0.8}" width="1.2" height="1.6" fill="${c}"/>
+              <rect x="${bx - 2.4}" y="${by - 0.9}" width="1" height="1" fill="#ffffff"/>
+            </g>`;
+        } else {
+          bulbs += `
+            <g class="vc-xmas-str-bulb ${phase}" style="--bulb-glow:${c};">
+              <rect x="${bx}" y="${by - 1}" width="1.5" height="2" fill="#1e293b"/>
+              <rect x="${bx + 1.5}" y="${by - 1.6}" width="3.2" height="3.2" fill="${c}"/>
+              <rect x="${bx + 4.5}" y="${by - 0.8}" width="1.2" height="1.6" fill="${c}"/>
+              <rect x="${bx + 2.1}" y="${by - 0.9}" width="1" height="1" fill="#ffffff"/>
+            </g>`;
+        }
+      }
+      return `<svg class="vc-xmas-str-svg ${isRight ? 'right' : 'left'}" viewBox="0 0 14 100" preserveAspectRatio="none" shape-rendering="crispEdges">${wire}${bulbs}</svg>`;
+    };
+
+    fxLayerHtml = `
+      <div class="vc-xmas-border-lights" aria-hidden="true">
+        ${buildHorizStringSvg(false)}
+        ${buildHorizStringSvg(true)}
+        ${buildVertStringSvg(false)}
+        ${buildVertStringSvg(true)}
+      </div>
+    `;
   }
 
   return `
