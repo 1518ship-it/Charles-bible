@@ -2139,38 +2139,29 @@ const CHRISTMAS_TREE_SLOTS = [
 ];
 
 /**
- * 1~3단계 작은 트리를 찰스와 함께 착용할 때 가려지지 않도록 살짝 우측 뒤로 배치하는 X 오프셋 계산
- * (4~5단계 대형 트리 및 트리 단독 보기에서는 중앙 0 유지)
+ * 1~2단계 작은 트리를 찰스와 함께 착용할 때 가려지지 않도록 살짝 우측 뒤로 배치하는 X 오프셋 계산
+ * (3~5단계 트리 및 트리 단독 보기에서는 정중앙 0 유지)
  */
 function getChristmasTreeOffsetX(stage, forWithCharles = false) {
   if (!forWithCharles) return 0;
   const s = Math.max(1, Math.min(5, parseInt(stage || 1, 10)));
-  if (s === 1) return 8.0; // 아기 전나무: 찰스 우측 등 뒤에 귀엽게 노출
-  if (s === 2) return 7.0; // 2단계 아기 트리: 찰스 우측 뒤 + 머리 위로 선명하게 노출
-  if (s === 3) return 5.5; // 3단계 전나무: 찰스 우측 뒤에서 풍성하게 노출
-  return 0;                // 4~5단계 대형 트리: 찰스 정중앙 등 뒤로 웅장하게 펼쳐짐
+  if (s === 1) return 5.5; // 1단계 아기 전나무: 찰스 우측 등 뒤에 포근하게 노출
+  if (s === 2) return 4.5; // 2단계 아기 트리: 찰스 우측 뒤 + 머리 위로 자연스럽게 노출
+  return 0;                // 3~5단계 트리: 찰스 정중앙 등 뒤로 웅장하게 펼쳐짐
 }
 
 /**
  * 단계 및 보기 모드(찰스 동시 착용 vs 트리 단독)에 맞춘 오너먼트 슬롯 좌표 반환
- * (1~3단계 우측 시프트 시에도 모든 오너먼트가 찰스 본체 바깥에서 100% 선명하게 보이도록 보정)
+ * (1~2단계 우측 시프트 시에도 모든 오너먼트가 찰스 본체 바깥에서 100% 선명하게 보이도록 보정)
  */
 function getChristmasSlotPosition(slotIndex, stage, forWithCharles = false) {
   const s = Math.max(1, Math.min(5, parseInt(stage || 1, 10)));
   if (forWithCharles && s === 2) {
     const map2 = {
-      0: { x: 17.0, y: 2.8 },
-      1: { x: 21.5, y: 4.2 }
+      0: { x: 14.5, y: 2.8 },
+      1: { x: 19.2, y: 4.2 }
     };
     if (map2[slotIndex]) return map2[slotIndex];
-  } else if (forWithCharles && s === 3) {
-    const map3 = {
-      0: { x: 15.5, y: 2.2 },
-      1: { x: 20.2, y: 3.8 },
-      2: { x: 23.5, y: 8.6 },
-      3: { x: 24.5, y: 13.5 }
-    };
-    if (map3[slotIndex]) return map3[slotIndex];
   }
   const base = CHRISTMAS_TREE_SLOTS[slotIndex];
   return base ? { x: base.x, y: base.y } : { x: 12.0, y: 6.0 };
@@ -2206,11 +2197,17 @@ const CHRISTMAS_TREE_PARTS = {
 };
 
 /**
- * 개별 오너먼트 픽셀 생성 (중심 cx, cy 기준 0.5px 서브픽셀)
+ * 개별 오너먼트 픽셀 생성 (중심 cx, cy 기준 0.5px 서브픽셀, ornScale로 트리 위 크기 확대 지원)
  */
-function buildChristmasOrnamentPixels(type, cx, cy) {
+function buildChristmasOrnamentPixels(type, cx, cy, ornScale = 1.38) {
   const px = [];
-  const p = (dx, dy, c, w = 0.5, h = 0.5) => px.push([+(cx + dx).toFixed(2), +(cy + dy).toFixed(2), c, w, h]);
+  const p = (dx, dy, c, w = 0.5, h = 0.5) => px.push([
+    +(cx + dx * ornScale).toFixed(2),
+    +(cy + dy * ornScale).toFixed(2),
+    c,
+    +(w * ornScale).toFixed(2),
+    +(h * ornScale).toFixed(2)
+  ]);
 
   if (type === 'red_ball') {
     p(-0.25, -1.25, '#fbbf24', 0.5, 0.4); // 골드 고리
@@ -2618,7 +2615,7 @@ function renderCustomChristmasTreeSvg(treeConfig, scale = 9, options = {}) {
  */
 function getChristmasPartIconSvg(category, partId) {
   if (category === 'ornament') {
-    const pxs = buildChristmasOrnamentPixels(partId, 0, 0);
+    const pxs = buildChristmasOrnamentPixels(partId, 0, 0, 1.0);
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.6 -1.6 3.2 3.2" class="pixel-item-svg" shape-rendering="crispEdges">${renderPixelArrayGeneric(pxs, 1)}</svg>`;
   } else if (category === 'topper') {
     const pxs = buildChristmasTopperPixels(partId, 1.5);
@@ -2751,12 +2748,12 @@ function renderSimplePixelGrid(stageOrRows, scale = 9, animClass = 'charles-stat
   let leftPaddingGrid = hasLeftFullChurch ? 10.0 : 0;
   let rightPaddingGrid = 0;
   if (hasChristmasTree) {
-    if (treeStage <= 3) {
-      // 1~3단계: 우측 뒤 배치에 맞춰 우측 여유 공간 동적 확보 (잘림 ZERO)
+    if (treeStage <= 2) {
+      // 1~2단계: 찰스 살짝 우측 뒤 배치에 맞춰 우측 여유 공간 동적 확보 (잘림 ZERO)
       leftPaddingGrid = Math.max(leftPaddingGrid, 0.5);
-      rightPaddingGrid = treeStage === 1 ? 3.0 : (treeStage === 2 ? 4.5 : 5.0);
+      rightPaddingGrid = treeStage === 1 ? 1.5 : 2.5;
     } else {
-      // 4~5단계: 정중앙 대형 트리 좌우 대칭 여유 공간 확보
+      // 3~5단계: 정중앙 대형 트리 좌우 대칭 여유 공간 확보
       leftPaddingGrid = Math.max(leftPaddingGrid, 2.5);
       rightPaddingGrid = 2.5;
     }
