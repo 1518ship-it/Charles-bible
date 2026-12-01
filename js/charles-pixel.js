@@ -3145,21 +3145,84 @@ function getVerseCardPixelDecor(themeId) {
     };
   }
 
-  // 기본 (default): 클래식 양피지 도트 편지지 — 픽셀 밀랍 봉투 일러스트!
+  // 기본 (default): 클래식 양피지 도트 편지지 — 고해상도 픽셀 하트 밀랍 봉투 일러스트!
   return {
     topArt: `
-      <svg class="vc-pixel-svg vc-top-banner-svg" viewBox="0 0 48 12" height="22" shape-rendering="crispEdges">
-        <rect x="16" y="1" width="16" height="10" fill="#2c241b"/>
-        <rect x="17" y="2" width="14" height="8" fill="#fef3c7"/>
-        <rect x="18" y="3" width="2" height="1" fill="#2c241b"/>
-        <rect x="28" y="3" width="2" height="1" fill="#2c241b"/>
-        <rect x="20" y="4" width="2" height="1" fill="#2c241b"/>
-        <rect x="26" y="4" width="2" height="1" fill="#2c241b"/>
-        <rect x="22" y="5" width="4" height="2" fill="#dc2626"/>
-        <rect x="23" y="5" width="2" height="1" fill="#fca5a5"/>
-        <!-- 좌우 도트 장식선 -->
-        <rect x="4" y="5" width="8" height="2" fill="#d4b996"/>
-        <rect x="36" y="5" width="8" height="2" fill="#d4b996"/>
+      <svg class="vc-pixel-svg vc-top-banner-svg" viewBox="0 0 68 22" height="40" shape-rendering="crispEdges">
+        <!-- 좌우 골드 스파클 & 도트 오너먼트 라인 -->
+        <rect x="3" y="10" width="2" height="2" fill="#d97706"/>
+        <rect x="6" y="10" width="7" height="2" fill="#e5d0ad"/>
+        <rect x="10" y="5" width="1" height="3" fill="#f59e0b"/>
+        <rect x="9" y="6" width="3" height="1" fill="#f59e0b"/>
+        <rect x="10" y="6" width="1" height="1" fill="#fef08a"/>
+
+        <rect x="63" y="10" width="2" height="2" fill="#d97706"/>
+        <rect x="55" y="10" width="7" height="2" fill="#e5d0ad"/>
+        <rect x="57" y="5" width="1" height="3" fill="#f59e0b"/>
+        <rect x="56" y="6" width="3" height="1" fill="#f59e0b"/>
+        <rect x="57" y="6" width="1" height="1" fill="#fef08a"/>
+
+        <!-- 봉투 바닥 그림자 -->
+        <rect x="21" y="20" width="26" height="1" fill="#d6c2a1"/>
+
+        <!-- 봉투 외곽선 (모서리 1px 라운드 픽셀 프레임) -->
+        <rect x="20" y="2" width="28" height="1" fill="#3b2b1e"/>
+        <rect x="20" y="19" width="28" height="1" fill="#3b2b1e"/>
+        <rect x="19" y="3" width="1" height="16" fill="#3b2b1e"/>
+        <rect x="48" y="3" width="1" height="16" fill="#3b2b1e"/>
+
+        <!-- 봉투 본체 베이스 (따뜻한 아이보리/크림 그라데이션 층) -->
+        <rect x="20" y="3" width="28" height="16" fill="#f5e6cb"/>
+        <!-- 아래쪽 삼각 접힘 음영 -->
+        <rect x="21" y="15" width="26" height="4" fill="#ead5b0"/>
+        <rect x="23" y="13" width="22" height="3" fill="#efe0c2"/>
+        <rect x="20" y="18" width="28" height="1" fill="#dec49a"/>
+
+        <!-- 위쪽 V자 덮개 밝은 하이라이트 -->
+        <rect x="20" y="3" width="28" height="2" fill="#fffdf8"/>
+        <rect x="22" y="5" width="24" height="2" fill="#fffaf0"/>
+        <rect x="25" y="7" width="18" height="2" fill="#fdf5e6"/>
+        <rect x="28" y="9" width="12" height="2" fill="#faeed7"/>
+
+        <!-- V자 덮개 대각선 픽셀 접힘선 (좌→중앙→우) -->
+        <rect x="20" y="4" width="2" height="1" fill="#a68963"/>
+        <rect x="22" y="5" width="2" height="1" fill="#a68963"/>
+        <rect x="24" y="6" width="2" height="1" fill="#a68963"/>
+        <rect x="26" y="7" width="2" height="1" fill="#a68963"/>
+        <rect x="28" y="8" width="2" height="1" fill="#a68963"/>
+        <rect x="30" y="9" width="2" height="1" fill="#a68963"/>
+
+        <rect x="46" y="4" width="2" height="1" fill="#a68963"/>
+        <rect x="44" y="5" width="2" height="1" fill="#a68963"/>
+        <rect x="42" y="6" width="2" height="1" fill="#a68963"/>
+        <rect x="40" y="7" width="2" height="1" fill="#a68963"/>
+        <rect x="38" y="8" width="2" height="1" fill="#a68963"/>
+        <rect x="36" y="9" width="2" height="1" fill="#a68963"/>
+
+        <!-- 하단 양쪽 대각선 접힘선 -->
+        <rect x="20" y="17" width="2" height="1" fill="#c7ad87"/>
+        <rect x="22" y="16" width="2" height="1" fill="#c7ad87"/>
+        <rect x="24" y="15" width="2" height="1" fill="#c7ad87"/>
+        <rect x="26" y="14" width="2" height="1" fill="#c7ad87"/>
+
+        <rect x="46" y="17" width="2" height="1" fill="#c7ad87"/>
+        <rect x="44" y="16" width="2" height="1" fill="#c7ad87"/>
+        <rect x="42" y="15" width="2" height="1" fill="#c7ad87"/>
+        <rect x="40" y="14" width="2" height="1" fill="#c7ad87"/>
+
+        <!-- 중앙 하트 모양 루비 밀랍 실링 (금빛 테두리 + 반짝임) -->
+        <rect x="30" y="9" width="3" height="1" fill="#991b1b"/>
+        <rect x="35" y="9" width="3" height="1" fill="#991b1b"/>
+        <rect x="29" y="10" width="10" height="3" fill="#dc2626"/>
+        <rect x="30" y="10" width="3" height="2" fill="#ef4444"/>
+        <rect x="35" y="10" width="3" height="2" fill="#ef4444"/>
+        <rect x="30" y="13" width="8" height="1" fill="#dc2626"/>
+        <rect x="31" y="14" width="6" height="1" fill="#b91c1c"/>
+        <rect x="32" y="15" width="4" height="1" fill="#991b1b"/>
+        <rect x="33" y="16" width="2" height="1" fill="#7f1d1d"/>
+        <!-- 밀랍 광택 하이라이트 -->
+        <rect x="31" y="10" width="1" height="1" fill="#fecaca"/>
+        <rect x="31" y="11" width="1" height="1" fill="#ffffff"/>
       </svg>
     `,
     bottomArt: '',
