@@ -790,6 +790,57 @@ const ItemStudio = {
     this.renderPraiseMusicCatalog();
     this.renderPrototypeCatalog();
     this.renderTrophyShowcaseLab();
+    this.renderStationeryShowcaseLab();
+  },
+
+  // ==========================================
+  // 💌 도트 감성 말씀 편지지 7종 연구소 쇼케이스
+  // ==========================================
+  renderStationeryShowcaseLab() {
+    const grid = document.getElementById('stationery-showcase-grid');
+    if (!grid || typeof VERSE_CARD_THEMES === 'undefined' || typeof buildPixelVerseCardHtml !== 'function') return;
+
+    const noteInput = document.getElementById('studio-stationery-note-input');
+    const sampleNote = noteInput ? noteInput.value : '오늘도 주님의 말씀 안에서 평안하고 승리하길 기도할게! 🐑✨';
+
+    const sampleVerses = {
+      default:   { bookName: '시편', chapter: 23, verse: 1, text: '여호와는 나의 목자시니 내게 부족함이 없으리로다' },
+      sunlight:  { bookName: '이사야', chapter: 41, verse: 10, text: '두려워하지 말라 내가 너와 함께 함이라 놀라지 말라 나는 네 하나님이 됨이라' },
+      pasture:   { bookName: '마태복음', chapter: 11, verse: 28, text: '수고하고 무거운 짐 진 자들아 다 내게로 오라 내가 너희를 쉬게 하리라' },
+      starlight: { bookName: '시편', chapter: 119, verse: 105, text: '주의 말씀은 내 발에 등이요 내 길에 빛이니이다' },
+      blossom:   { bookName: '로마서', chapter: 8, verse: 28, text: '하나님을 사랑하는 자 곧 그의 뜻대로 부르심을 입은 자들에게는 모든 것이 합력하여 선을 이루느니라' },
+      christmas: { bookName: '누가복음', chapter: 2, verse: 11, text: '오늘 다윗의 동네에 너희를 위하여 구주가 나셨으니 곧 그리스도 주시니라' },
+      snowfall:  { bookName: '이사야', chapter: 1, verse: 18, text: '너희의 죄가 주홍 같을지라도 눈과 같이 희어질 것이요 진홍 같이 붉을지라도 양털 같이 희게 되리라' }
+    };
+
+    grid.innerHTML = Object.values(VERSE_CARD_THEMES).map(t => {
+      const sv = sampleVerses[t.id] || sampleVerses.default;
+      const statusPill = t.released !== false
+        ? `<span style="font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#166534;">메인 앱 공개 중 (무료)</span>`
+        : `<span style="font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#fef3c7;color:#b45309;">연구소 전용 · 발송당 ${t.cost} 달란트</span>`;
+
+      const cardHtml = buildPixelVerseCardHtml({
+        bookName: sv.bookName,
+        chapter: sv.chapter,
+        verse: sv.verse,
+        verseText: sv.text,
+        note: sampleNote,
+        theme: t.id,
+        senderName: '말씀양 찰스',
+        createdAt: new Date().toISOString()
+      });
+
+      return `
+        <div style="display:flex;flex-direction:column;gap:8px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;padding:12px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+            <strong style="font-size:13px;color:#0f172a;">${t.icon} ${t.name}</strong>
+            ${statusPill}
+          </div>
+          ${cardHtml}
+          <div style="font-size:11px;color:#64748b;">${t.desc}</div>
+        </div>
+      `;
+    }).join('');
   },
 
   // ==========================================

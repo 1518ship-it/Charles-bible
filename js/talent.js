@@ -483,15 +483,16 @@ const CHRISTMAS_EVENT_CONFIG = {
   chaptersPerBonusPoint: 10
 };
 
-// 💌 서로 말씀 보내기 편지지 테마 7종 (기본 무료 + 감성 4종 1달란트 + 겨울 스페셜 2종 2달란트, 1회 발송 소모)
+// 💌 서로 말씀 보내기 편지지 테마 7종 (기본 무료 공개 · 유료 6종은 아이템 연구소 선공개 후 출시)
 const VERSE_CARD_THEMES = {
   default: {
     id: 'default',
-    name: '기본 편지지',
+    name: '클래식 도트 편지지',
     icon: '✉️',
     cost: 0,
     tier: 'free',
-    desc: '언제든 무료로 보낼 수 있는 클래식 픽셀 편지지'
+    released: true,
+    desc: '언제든 무료로 보낼 수 있는 클래식 양피지 도트 편지지'
   },
   sunlight: {
     id: 'sunlight',
@@ -499,7 +500,8 @@ const VERSE_CARD_THEMES = {
     icon: '🌅',
     cost: 1,
     tier: 'standard',
-    desc: '포근한 크림 양피지와 앤틱 골드 프레임 편지지'
+    released: false,
+    desc: '아침 햇살 도트 일러스트와 앤틱 골드 픽셀 프레임 편지지'
   },
   pasture: {
     id: 'pasture',
@@ -507,7 +509,8 @@ const VERSE_CARD_THEMES = {
     icon: '🌿',
     cost: 1,
     tier: 'standard',
-    desc: '싱그러운 에메랄드 민트 찰스 목장 감성 편지지'
+    released: false,
+    desc: '데이지 꽃밭과 꼬마 양 찰스 도트 풍경이 담긴 목장 편지지'
   },
   starlight: {
     id: 'starlight',
@@ -515,7 +518,8 @@ const VERSE_CARD_THEMES = {
     icon: '🌌',
     cost: 1,
     tier: 'standard',
-    desc: '깊은 밤하늘 위로 금빛 별빛이 반짝이는 편지지'
+    released: false,
+    desc: '초승달과 반짝이는 베들레헴 도트 별빛 밤하늘 편지지'
   },
   blossom: {
     id: 'blossom',
@@ -523,7 +527,8 @@ const VERSE_CARD_THEMES = {
     icon: '🌸',
     cost: 1,
     tier: 'standard',
-    desc: '사랑과 위로를 담은 포근한 로즈 파스텔 편지지'
+    released: false,
+    desc: '도트 벚꽃과 흩날리는 꽃잎이 어우러진 로즈 파스텔 편지지'
   },
   christmas: {
     id: 'christmas',
@@ -531,7 +536,8 @@ const VERSE_CARD_THEMES = {
     icon: '🎄',
     cost: 2,
     tier: 'special',
-    desc: '성탄 레드·그린 프레임과 황금 리본 장식 특별 카드'
+    released: false,
+    desc: '레드·그린 픽셀 체크 프레임과 성탄 트리·호랑가시 도트 엽서'
   },
   snowfall: {
     id: 'snowfall',
@@ -539,7 +545,8 @@ const VERSE_CARD_THEMES = {
     icon: '❄️',
     cost: 2,
     tier: 'special',
-    desc: '편지지를 펼치면 하얀 눈송이가 사뿐사뿐 내리는 특별 편지지'
+    released: false,
+    desc: '편지지를 펼치면 설원 위로 도트 눈송이가 사뿐사뿐 내리는 특별 편지지'
   }
 };
 

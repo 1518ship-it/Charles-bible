@@ -5950,11 +5950,21 @@ const App = {
   },
 
   renderSendVerseThemes() {
+    const section = document.getElementById('sv-theme-section');
     const grid = document.getElementById('sv-theme-grid');
     if (!grid || !this._sendVerseState || typeof VERSE_CARD_THEMES === 'undefined') return;
-    const curTheme = this._sendVerseState.theme || 'default';
 
-    grid.innerHTML = Object.values(VERSE_CARD_THEMES).map(t => {
+    // 메인 앱에서는 released !== false인 테마만 노출 (유료 6종은 아이템 연구소에서만 검수)
+    const releasedThemes = Object.values(VERSE_CARD_THEMES).filter(t => t && t.released !== false);
+    if (section) {
+      section.style.display = releasedThemes.length > 1 ? 'flex' : 'none';
+    }
+    if (!releasedThemes.some(t => t.id === this._sendVerseState.theme)) {
+      this._sendVerseState.theme = 'default';
+    }
+
+    const curTheme = this._sendVerseState.theme || 'default';
+    grid.innerHTML = releasedThemes.map(t => {
       const isSel = curTheme === t.id;
       const isSpecial = t.tier === 'special';
       const costClass = t.cost === 0 ? 'free' : (isSpecial ? 'special' : 'paid');
@@ -5990,54 +6000,12 @@ const App = {
     this.renderSendVersePreview();
   },
 
-  // 💌 7종 테마 말씀 카드 HTML 생성 (눈 내리는 편지지 theme-snowfall 실시간 눈송이 레이어 포함!)
+  // 💌 7종 레트로 픽셀 도트 말씀 편지지 HTML 생성 (charles-pixel.js 공용 렌더러 연동)
   buildVerseCardHtml(card) {
-    const themeId = card.theme || 'default';
-    const themeObj = (typeof VERSE_CARD_THEMES !== 'undefined' && VERSE_CARD_THEMES[themeId])
-      ? VERSE_CARD_THEMES[themeId]
-      : { name: '기본 편지지', icon: '✉️' };
-
-    const safeRef = `${this._escapeHtmlSafe(card.bookName || '성경')} ${Number(card.chapter) || 1}:${Number(card.verse) || 1}`;
-    const safeText = this._escapeHtmlSafe(card.verseText || card.text || '');
-    const safeNote = this._escapeHtmlSafe(card.note || '').replace(/\n/g, '<br>');
-    const safeSender = this._escapeHtmlSafe(card.senderName || '양떼목장 지체');
-    const dateLabel = card.createdAt
-      ? new Date(card.createdAt).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' })
-      : '오늘';
-
-    // ❄️ 눈 내리는 편지지: 편지지를 펼치는 순간 실시간 눈송이 파티클 생성!
-    let snowHtml = '';
-    if (themeId === 'snowfall') {
-      const flakes = ['❄', '❅', '•', '❄', '•', '❆'];
-      let fStr = '';
-      for (let i = 0; i < 20; i++) {
-        const left = ((i * 19 + 7) % 94) + 3;
-        const size = 9 + (i % 4) * 3;
-        const dur = (3.8 + (i % 5) * 0.9).toFixed(1);
-        const delay = (-(i * 0.45)).toFixed(2);
-        const sym = flakes[i % flakes.length];
-        fStr += `<span class="vc-flake" style="left:${left}%;font-size:${size}px;animation-duration:${dur}s;animation-delay:${delay}s;">${sym}</span>`;
-      }
-      snowHtml = `<div class="verse-card-snow-layer" aria-hidden="true">${fStr}</div>`;
+    if (typeof buildPixelVerseCardHtml === 'function') {
+      return buildPixelVerseCardHtml(card);
     }
-
-    return `
-      <div class="verse-card-frame theme-${this._escapeHtmlSafe(themeId)}">
-        ${snowHtml}
-        <div class="verse-card-inner">
-          <div class="verse-card-top-row">
-            <span class="verse-card-ref-badge">📖 ${safeRef}</span>
-            <span class="verse-card-theme-tag">${themeObj.icon} ${this._escapeHtmlSafe(themeObj.name)}</span>
-          </div>
-          <div class="verse-card-quote">“${safeText}”</div>
-          ${safeNote ? `<div class="verse-card-note-box">💬 ${safeNote}</div>` : ''}
-          <div class="verse-card-footer-row">
-            <span>From. ${safeSender} 🐑</span>
-            <span>${dateLabel}</span>
-          </div>
-        </div>
-      </div>
-    `;
+    return '';
   },
 
   renderSendVersePreview() {

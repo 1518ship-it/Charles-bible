@@ -2944,6 +2944,288 @@ function getCharlesVisual(stage = 1, scale = 9, equipped = null) {
   };
 }
 
+// ============================================================================
+// 💌 도트 감성 말씀 편지지 7종 픽셀 아트 렌더러 (메인 앱 & 아이템 연구소 공용)
+// ============================================================================
+function _vcEscapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function getVerseCardPixelDecor(themeId) {
+  // 공통 작은 픽셀 찰스 우표 (12x12)
+  const miniCharlesStamp = `
+    <svg class="vc-pixel-svg vc-stamp-charles" viewBox="0 0 12 12" width="22" height="22" shape-rendering="crispEdges">
+      <rect x="3" y="1" width="6" height="1" fill="#18181b"/>
+      <rect x="1" y="2" width="2" height="1" fill="#18181b"/>
+      <rect x="9" y="2" width="2" height="1" fill="#18181b"/>
+      <rect x="0" y="3" width="1" height="4" fill="#18181b"/>
+      <rect x="11" y="3" width="1" height="4" fill="#18181b"/>
+      <rect x="2" y="2" width="8" height="6" fill="#ffffff"/>
+      <rect x="1" y="3" width="10" height="4" fill="#ffffff"/>
+      <rect x="3" y="4" width="1" height="2" fill="#18181b"/>
+      <rect x="8" y="4" width="1" height="2" fill="#18181b"/>
+      <rect x="2" y="6" width="1" height="1" fill="#fda4af"/>
+      <rect x="9" y="6" width="1" height="1" fill="#fda4af"/>
+      <rect x="5" y="6" width="2" height="1" fill="#18181b"/>
+      <rect x="1" y="7" width="2" height="1" fill="#18181b"/>
+      <rect x="9" y="7" width="2" height="1" fill="#18181b"/>
+      <rect x="3" y="8" width="6" height="1" fill="#18181b"/>
+      <rect x="3" y="9" width="2" height="2" fill="#18181b"/>
+      <rect x="7" y="9" width="2" height="2" fill="#18181b"/>
+    </svg>
+  `;
+
+  if (themeId === 'sunlight') {
+    return {
+      topArt: `
+        <svg class="vc-pixel-svg vc-top-banner-svg" viewBox="0 0 64 14" height="28" shape-rendering="crispEdges">
+          <!-- 픽셀 아침 해 & 햇살 광선 -->
+          <rect x="31" y="1" width="2" height="2" fill="#f59e0b"/>
+          <rect x="25" y="3" width="2" height="2" fill="#fbbf24"/>
+          <rect x="37" y="3" width="2" height="2" fill="#fbbf24"/>
+          <rect x="22" y="7" width="2" height="2" fill="#f59e0b"/>
+          <rect x="40" y="7" width="2" height="2" fill="#f59e0b"/>
+          <rect x="28" y="5" width="8" height="6" fill="#fbbf24"/>
+          <rect x="29" y="4" width="6" height="8" fill="#f59e0b"/>
+          <rect x="30" y="6" width="4" height="4" fill="#fef08a"/>
+          <!-- 픽셀 구름 -->
+          <rect x="6" y="7" width="9" height="3" fill="#ffffff"/>
+          <rect x="8" y="5" width="5" height="2" fill="#ffffff"/>
+          <rect x="49" y="7" width="9" height="3" fill="#ffffff"/>
+          <rect x="51" y="5" width="5" height="2" fill="#ffffff"/>
+          <!-- 반짝이 도트 -->
+          <rect x="17" y="3" width="1" height="1" fill="#d97706"/>
+          <rect x="46" y="3" width="1" height="1" fill="#d97706"/>
+        </svg>
+      `,
+      bottomArt: '',
+      stamp: miniCharlesStamp
+    };
+  }
+
+  if (themeId === 'pasture') {
+    return {
+      topArt: `
+        <svg class="vc-pixel-svg vc-top-banner-svg" viewBox="0 0 64 10" height="20" shape-rendering="crispEdges">
+          <!-- 도트 잎사귀 & 데이지 꽃 -->
+          <rect x="10" y="5" width="4" height="2" fill="#22c55e"/>
+          <rect x="14" y="4" width="4" height="2" fill="#16a34a"/>
+          <rect x="29" y="3" width="6" height="4" fill="#ffffff"/>
+          <rect x="31" y="1" width="2" height="8" fill="#ffffff"/>
+          <rect x="31" y="4" width="2" height="2" fill="#facc15"/>
+          <rect x="46" y="4" width="4" height="2" fill="#16a34a"/>
+          <rect x="50" y="5" width="4" height="2" fill="#22c55e"/>
+        </svg>
+      `,
+      bottomArt: `
+        <svg class="vc-pixel-svg vc-bottom-scene-svg" viewBox="0 0 80 12" shape-rendering="crispEdges" preserveAspectRatio="none">
+          <rect x="0" y="7" width="80" height="5" fill="#16a34a"/>
+          <rect x="0" y="6" width="80" height="2" fill="#22c55e"/>
+          <!-- 풀잎 도트 돌기 -->
+          <rect x="4" y="4" width="2" height="2" fill="#22c55e"/>
+          <rect x="14" y="5" width="2" height="1" fill="#4ade80"/>
+          <rect x="26" y="4" width="2" height="2" fill="#22c55e"/>
+          <rect x="40" y="5" width="2" height="1" fill="#4ade80"/>
+          <rect x="54" y="4" width="2" height="2" fill="#22c55e"/>
+          <rect x="68" y="4" width="2" height="2" fill="#22c55e"/>
+          <!-- 작은 데이지 꽃 도트 -->
+          <rect x="10" y="5" width="2" height="2" fill="#ffffff"/><rect x="10.5" y="5.5" width="1" height="1" fill="#facc15"/>
+          <rect x="33" y="5" width="2" height="2" fill="#ffffff"/><rect x="33.5" y="5.5" width="1" height="1" fill="#facc15"/>
+          <rect x="61" y="5" width="2" height="2" fill="#ffffff"/><rect x="61.5" y="5.5" width="1" height="1" fill="#facc15"/>
+        </svg>
+      `,
+      stamp: miniCharlesStamp
+    };
+  }
+
+  if (themeId === 'starlight') {
+    return {
+      topArt: `
+        <svg class="vc-pixel-svg vc-top-banner-svg" viewBox="0 0 64 14" height="28" shape-rendering="crispEdges">
+          <!-- 픽셀 초승달 -->
+          <rect x="10" y="3" width="4" height="2" fill="#fef08a"/>
+          <rect x="8" y="5" width="3" height="4" fill="#fef08a"/>
+          <rect x="10" y="9" width="4" height="2" fill="#fef08a"/>
+          <rect x="11" y="5" width="2" height="4" fill="#0d1733"/>
+          <!-- 중앙 베들레헴 십자 별 -->
+          <rect x="31" y="1" width="2" height="12" fill="#facc15"/>
+          <rect x="26" y="6" width="12" height="2" fill="#facc15"/>
+          <rect x="29" y="4" width="6" height="6" fill="#fef08a"/>
+          <rect x="31" y="6" width="2" height="2" fill="#ffffff"/>
+          <!-- 작은 도트 별들 -->
+          <rect x="20" y="4" width="1" height="1" fill="#fef9c3"/>
+          <rect x="44" y="3" width="2" height="2" fill="#fde047"/>
+          <rect x="52" y="7" width="1" height="1" fill="#ffffff"/>
+          <rect x="56" y="3" width="1" height="1" fill="#93c5fd"/>
+          <rect x="48" y="10" width="1" height="1" fill="#fef08a"/>
+        </svg>
+      `,
+      bottomArt: '',
+      stamp: miniCharlesStamp
+    };
+  }
+
+  if (themeId === 'blossom') {
+    return {
+      topArt: `
+        <svg class="vc-pixel-svg vc-top-banner-svg" viewBox="0 0 64 12" height="24" shape-rendering="crispEdges">
+          <!-- 벚꽃 도트 3송이 -->
+          <rect x="11" y="3" width="2" height="6" fill="#f9a8d4"/><rect x="9" y="5" width="6" height="2" fill="#f9a8d4"/><rect x="11" y="5" width="2" height="2" fill="#ec4899"/>
+          <rect x="31" y="2" width="2" height="8" fill="#f472b6"/><rect x="28" y="5" width="8" height="2" fill="#f472b6"/><rect x="30" y="4" width="4" height="4" fill="#fbcfe8"/><rect x="31" y="5" width="2" height="2" fill="#db2777"/>
+          <rect x="51" y="3" width="2" height="6" fill="#f9a8d4"/><rect x="49" y="5" width="6" height="2" fill="#f9a8d4"/><rect x="51" y="5" width="2" height="2" fill="#ec4899"/>
+          <!-- 흩날리는 픽셀 꽃잎 -->
+          <rect x="21" y="3" width="2" height="1" fill="#f472b6"/>
+          <rect x="41" y="8" width="2" height="1" fill="#f472b6"/>
+        </svg>
+      `,
+      bottomArt: '',
+      stamp: miniCharlesStamp
+    };
+  }
+
+  if (themeId === 'christmas') {
+    return {
+      topArt: `
+        <svg class="vc-pixel-svg vc-top-banner-svg" viewBox="0 0 72 16" height="32" shape-rendering="crispEdges">
+          <!-- 좌우 호랑가시 도트 잎사귀 -->
+          <rect x="16" y="7" width="6" height="3" fill="#15803d"/>
+          <rect x="19" y="5" width="5" height="3" fill="#22c55e"/>
+          <rect x="50" y="7" width="6" height="3" fill="#15803d"/>
+          <rect x="48" y="5" width="5" height="3" fill="#22c55e"/>
+          <!-- 빨간 열매 도트 -->
+          <rect x="25" y="7" width="2" height="2" fill="#ef4444"/>
+          <rect x="45" y="7" width="2" height="2" fill="#ef4444"/>
+          <!-- 중앙 미니 픽셀 크리스마스 트리 -->
+          <rect x="35" y="1" width="2" height="2" fill="#facc15"/>
+          <rect x="34" y="3" width="4" height="2" fill="#16a34a"/>
+          <rect x="32" y="5" width="8" height="3" fill="#15803d"/>
+          <rect x="30" y="8" width="12" height="4" fill="#166534"/>
+          <rect x="35" y="12" width="2" height="3" fill="#78350f"/>
+          <!-- 트리 장식 방울 -->
+          <rect x="33" y="6" width="1" height="1" fill="#ef4444"/>
+          <rect x="38" y="7" width="1" height="1" fill="#facc15"/>
+          <rect x="32" y="10" width="1" height="1" fill="#38bdf8"/>
+          <rect x="39" y="10" width="1" height="1" fill="#ef4444"/>
+          <!-- 반짝이 금별 -->
+          <rect x="8" y="4" width="2" height="2" fill="#facc15"/>
+          <rect x="62" y="4" width="2" height="2" fill="#facc15"/>
+        </svg>
+      `,
+      bottomArt: '',
+      stamp: miniCharlesStamp
+    };
+  }
+
+  if (themeId === 'snowfall') {
+    return {
+      topArt: `
+        <svg class="vc-pixel-svg vc-top-banner-svg" viewBox="0 0 64 12" height="24" shape-rendering="crispEdges">
+          <!-- 픽셀 눈결정 3개 -->
+          <rect x="11" y="3" width="2" height="6" fill="#bae6fd"/><rect x="9" y="5" width="6" height="2" fill="#bae6fd"/><rect x="11" y="5" width="2" height="2" fill="#ffffff"/>
+          <rect x="31" y="1" width="2" height="10" fill="#7dd3fc"/><rect x="27" y="5" width="10" height="2" fill="#7dd3fc"/><rect x="29" y="3" width="6" height="6" fill="#e0f2fe"/><rect x="31" y="5" width="2" height="2" fill="#ffffff"/>
+          <rect x="51" y="3" width="2" height="6" fill="#bae6fd"/><rect x="49" y="5" width="6" height="2" fill="#bae6fd"/><rect x="51" y="5" width="2" height="2" fill="#ffffff"/>
+        </svg>
+      `,
+      bottomArt: `
+        <svg class="vc-pixel-svg vc-bottom-scene-svg" viewBox="0 0 80 14" shape-rendering="crispEdges" preserveAspectRatio="none">
+          <!-- 눈 덮인 소나무 실루엣 & 소복한 눈 언덕 -->
+          <rect x="8" y="4" width="2" height="2" fill="#e0f2fe"/><rect x="6" y="6" width="6" height="3" fill="#0f766e"/><rect x="5" y="9" width="8" height="2" fill="#115e59"/>
+          <rect x="68" y="3" width="2" height="2" fill="#ffffff"/><rect x="66" y="5" width="6" height="3" fill="#0f766e"/><rect x="64" y="8" width="10" height="3" fill="#115e59"/>
+          <rect x="0" y="10" width="80" height="4" fill="#e0f2fe"/>
+          <rect x="0" y="9" width="28" height="2" fill="#ffffff"/>
+          <rect x="48" y="9" width="32" height="2" fill="#ffffff"/>
+        </svg>
+      `,
+      stamp: miniCharlesStamp
+    };
+  }
+
+  // 기본 (default): 클래식 양피지 도트 편지지 — 픽셀 밀랍 봉투 일러스트!
+  return {
+    topArt: `
+      <svg class="vc-pixel-svg vc-top-banner-svg" viewBox="0 0 48 12" height="22" shape-rendering="crispEdges">
+        <rect x="16" y="1" width="16" height="10" fill="#2c241b"/>
+        <rect x="17" y="2" width="14" height="8" fill="#fef3c7"/>
+        <rect x="18" y="3" width="2" height="1" fill="#2c241b"/>
+        <rect x="28" y="3" width="2" height="1" fill="#2c241b"/>
+        <rect x="20" y="4" width="2" height="1" fill="#2c241b"/>
+        <rect x="26" y="4" width="2" height="1" fill="#2c241b"/>
+        <rect x="22" y="5" width="4" height="2" fill="#dc2626"/>
+        <rect x="23" y="5" width="2" height="1" fill="#fca5a5"/>
+        <!-- 좌우 도트 장식선 -->
+        <rect x="4" y="5" width="8" height="2" fill="#d4b996"/>
+        <rect x="36" y="5" width="8" height="2" fill="#d4b996"/>
+      </svg>
+    `,
+    bottomArt: '',
+    stamp: miniCharlesStamp
+  };
+}
+
+function buildPixelVerseCardHtml(card) {
+  const themeId = card.theme || 'default';
+  const themeObj = (typeof VERSE_CARD_THEMES !== 'undefined' && VERSE_CARD_THEMES[themeId])
+    ? VERSE_CARD_THEMES[themeId]
+    : { name: '클래식 도트 편지지', icon: '✉️' };
+
+  const safeRef = `${_vcEscapeHtml(card.bookName || '성경')} ${Number(card.chapter) || 1}:${Number(card.verse) || 1}`;
+  const safeText = _vcEscapeHtml(card.verseText || card.text || '');
+  const safeNote = _vcEscapeHtml(card.note || '').replace(/\n/g, '<br>');
+  const safeSender = _vcEscapeHtml(card.senderName || '양떼목장 지체');
+  const dateLabel = card.createdAt
+    ? new Date(card.createdAt).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' })
+    : '오늘';
+
+  const decor = getVerseCardPixelDecor(themeId);
+
+  // ❄️ 눈 내리는 도트 편지지: 순수 픽셀 사각형 & 도트 눈송이 파티클
+  let snowHtml = '';
+  if (themeId === 'snowfall') {
+    let fStr = '';
+    for (let i = 0; i < 22; i++) {
+      const left = ((i * 17 + 5) % 92) + 4;
+      const pxSize = (i % 3 === 0) ? 5 : ((i % 3 === 1) ? 3 : 4);
+      const dur = (3.6 + (i % 5) * 0.85).toFixed(1);
+      const delay = (-(i * 0.42)).toFixed(2);
+      const isCross = (i % 4 === 0);
+      fStr += `<span class="vc-px-flake ${isCross ? 'cross' : ''}" style="left:${left}%;width:${pxSize}px;height:${pxSize}px;animation-duration:${dur}s;animation-delay:${delay}s;"></span>`;
+    }
+    snowHtml = `<div class="verse-card-snow-layer" aria-hidden="true">${fStr}</div>`;
+  }
+
+  return `
+    <div class="verse-card-frame theme-${_vcEscapeHtml(themeId)}">
+      <span class="vc-corner tl" aria-hidden="true"></span>
+      <span class="vc-corner tr" aria-hidden="true"></span>
+      <span class="vc-corner bl" aria-hidden="true"></span>
+      <span class="vc-corner br" aria-hidden="true"></span>
+      ${snowHtml}
+      <div class="verse-card-paper">
+        <div class="vc-top-art-wrap">${decor.topArt}</div>
+        <div class="verse-card-top-row">
+          <span class="verse-card-ref-badge">📖 ${safeRef}</span>
+          <span class="verse-card-theme-tag">${_vcEscapeHtml(themeObj.name)}</span>
+        </div>
+        <div class="verse-card-quote">“${safeText}”</div>
+        ${safeNote ? `<div class="verse-card-note-box"><span class="vc-note-prefix">P.S.</span> ${safeNote}</div>` : ''}
+        <div class="verse-card-footer-row">
+          <div class="vc-sender-wrap">
+            ${decor.stamp}
+            <span>From. <strong>${safeSender}</strong></span>
+          </div>
+          <span class="vc-date-tag">${dateLabel}</span>
+        </div>
+      </div>
+      ${decor.bottomArt ? `<div class="vc-bottom-art-wrap">${decor.bottomArt}</div>` : ''}
+    </div>
+  `;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { CHARLES_STAGES, CHARLES_NEW_STAGES, AUTUMN_ITEM_PIXELS, PRAISE_MUSIC_ITEM_PIXELS, PRAISE_BANNER_THEMES, CHRISTMAS_TREE_SLOTS, CHRISTMAS_TREE_PARTS, getChristmasTreeOffsetX, getChristmasSlotPosition, buildCustomChristmasTreePixels, renderCustomChristmasTreeSvg, getChristmasPartIconSvg, renderAccessoryHeaderBanner, getCharlesVisual, renderSimplePixelGrid, getAccessoryIconSvg, getAnyItemPixels };
+  module.exports = { CHARLES_STAGES, CHARLES_NEW_STAGES, AUTUMN_ITEM_PIXELS, PRAISE_MUSIC_ITEM_PIXELS, PRAISE_BANNER_THEMES, CHRISTMAS_TREE_SLOTS, CHRISTMAS_TREE_PARTS, getChristmasTreeOffsetX, getChristmasSlotPosition, buildCustomChristmasTreePixels, renderCustomChristmasTreeSvg, getChristmasPartIconSvg, getVerseCardPixelDecor, buildPixelVerseCardHtml, renderAccessoryHeaderBanner, getCharlesVisual, renderSimplePixelGrid, getAccessoryIconSvg, getAnyItemPixels };
 }

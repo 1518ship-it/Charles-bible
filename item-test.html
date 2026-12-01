@@ -12,7 +12,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- 스타일시트 -->
-  <link rel="stylesheet" href="css/pixel-theme.css?v=14.1">
+  <link rel="stylesheet" href="css/pixel-theme.css?v=14.2">
   <link rel="stylesheet" href="css/item-test.css?v=14.1">
 </head>
 <body class="studio-body">
@@ -165,6 +165,9 @@
         </button>
         <button type="button" class="studio-tab-btn" data-tab="trophies" style="border-color: #fde68a; background: #fefce8; color: #b45309;">
           <span>🏆</span> 뱃지 & 트로피 시안
+        </button>
+        <button type="button" class="studio-tab-btn" data-tab="stationery" style="border-color: #f9a8d4; background: #fdf2f8; color: #be185d;">
+          <span>💌</span> 말씀 편지지 (7종)
         </button>
         <button type="button" class="studio-tab-btn" data-tab="editor">
           <span>🎨</span> 픽셀 도트 에디터
@@ -452,6 +455,35 @@
         </div>
       </div>
 
+      <!-- 탭: 💌 도트 감성 말씀 편지지 7종 연구소 (무료 기본 1종 + 유료 미출시 6종) -->
+      <div id="tab-pane-stationery" class="tab-pane">
+        <div class="studio-card">
+          <div class="studio-card-header" style="flex-wrap: wrap; gap: 8px;">
+            <div class="studio-card-title">
+              <span>💌</span> 도트 감성 말씀 편지지 시안 (7종)
+            </div>
+            <span style="font-size: 11.5px; color: #be185d; font-weight: 800;">
+              ★ 메인 앱에는 기본 편지지만 노출 중 · 유료 6종은 연구소 전용 미리보기!
+            </span>
+          </div>
+
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; align-items: center;">
+            <input type="text" id="studio-stationery-note-input"
+              value="오늘도 주님의 말씀 안에서 평안하고 승리하길 기도할게! 🐑✨"
+              placeholder="테스트할 한마디 편지 입력..."
+              oninput="ItemStudio.renderStationeryShowcaseLab()"
+              style="flex: 1; min-width: 200px; padding: 8px 11px; border: 1.5px solid #d4d4d8; border-radius: 8px; font-size: 12.5px;">
+            <button type="button" class="studio-nav-btn primary" onclick="ItemStudio.renderStationeryShowcaseLab()">
+              ❄️ 편지지 펼치기 다시 재생
+            </button>
+          </div>
+
+          <div id="stationery-showcase-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px;">
+            <!-- JS에서 7종 도트 편지지 동적 렌더링 -->
+          </div>
+        </div>
+      </div>
+
     </section>
 
   </main>
@@ -474,9 +506,9 @@
   </div>
 
   <!-- 스크립트 로드 순서: 그래픽 -> 달란트/스토리지 -> 스튜디오 제어 -->
-  <script src="js/charles-pixel.js?v=14.1"></script>
-  <script src="js/talent.js?v=14.1"></script>
-  <script src="js/storage.js?v=14.1"></script>
-  <script src="js/item-test.js?v=14.1"></script>
+  <script src="js/charles-pixel.js?v=14.2"></script>
+  <script src="js/talent.js?v=14.2"></script>
+  <script src="js/storage.js?v=14.2"></script>
+  <script src="js/item-test.js?v=14.2"></script>
 </body>
 </html>

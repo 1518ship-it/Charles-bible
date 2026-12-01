@@ -7191,31 +7191,72 @@ body {
   cursor: not-allowed;
 }
 
-/* ==================== 7종 고급 말씀 편지지 카드 프레임 ==================== */
+/* ==================== 7종 레트로 픽셀 도트 말씀 편지지 프레임 ==================== */
 .verse-card-frame {
   position: relative;
   overflow: hidden;
-  border-radius: 16px;
-  padding: 20px 18px 16px;
-  border: 2px solid #d4d4d8;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.12);
+  border-radius: 2px;
+  padding: 6px;
+  border: 3px solid #2c241b;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.22);
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  animation: verseCardUnfold 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: verseCardUnfold 0.28s steps(6, end);
 }
 
 @keyframes verseCardUnfold {
-  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.verse-card-inner {
+/* 4모서리 픽셀 리벳 장식 */
+.vc-corner {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  z-index: 4;
+  pointer-events: none;
+  background: #d4a359;
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.55);
+}
+.vc-corner.tl { top: 4px; left: 4px; }
+.vc-corner.tr { top: 4px; right: 4px; }
+.vc-corner.bl { bottom: 4px; left: 4px; }
+.vc-corner.br { bottom: 4px; right: 4px; }
+
+.verse-card-paper {
   position: relative;
   z-index: 2;
+  padding: 14px 15px 12px;
+  border: 2px dashed rgba(44, 36, 27, 0.28);
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 10px;
+}
+
+.vc-top-art-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: -2px;
+}
+
+.vc-pixel-svg {
+  image-rendering: pixelated;
+  shape-rendering: crispEdges;
+  display: block;
+}
+
+.vc-bottom-art-wrap {
+  position: relative;
+  z-index: 2;
+  margin-top: -2px;
+}
+
+.vc-bottom-scene-svg {
+  width: 100%;
+  height: 22px;
+  display: block;
 }
 
 .verse-card-top-row {
@@ -7228,34 +7269,47 @@ body {
 .verse-card-ref-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 11.5px;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 2px;
+  font-size: 11px;
   font-weight: 800;
+  letter-spacing: -0.2px;
 }
 
 .verse-card-theme-tag {
-  font-size: 10.5px;
-  font-weight: 700;
-  opacity: 0.82;
+  font-size: 10px;
+  font-weight: 800;
+  opacity: 0.78;
+  letter-spacing: -0.2px;
 }
 
 .verse-card-quote {
   font-family: 'Noto Serif KR', 'Batang', Georgia, serif;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 600;
-  line-height: 1.72;
+  line-height: 1.85;
   word-break: keep-all;
-  padding: 6px 2px;
+  padding: 8px 4px;
 }
 
 .verse-card-note-box {
-  padding: 10px 12px;
-  border-radius: 10px;
-  font-size: 12.5px;
+  padding: 9px 11px;
+  border-radius: 2px;
+  font-size: 12px;
   line-height: 1.55;
   word-break: keep-all;
+}
+
+.vc-note-prefix {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  padding: 1px 5px;
+  border-radius: 2px;
+  margin-right: 4px;
+  background: rgba(0, 0, 0, 0.12);
 }
 
 .verse-card-footer-row {
@@ -7265,146 +7319,204 @@ body {
   font-size: 11.5px;
   font-weight: 700;
   padding-top: 8px;
-  border-top: 1px dashed rgba(128, 128, 128, 0.28);
+  border-top: 2px dotted rgba(128, 128, 128, 0.35);
 }
 
-/* 1) 기본 클래식 편지지 (무료) */
+.vc-sender-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vc-date-tag {
+  font-size: 10.5px;
+  opacity: 0.75;
+}
+
+/* 1) ✉️ 클래식 양피지 도트 편지지 (무료 기본) */
 .verse-card-frame.theme-default {
-  background: linear-gradient(160deg, #ffffff 0%, #fafaf9 100%);
-  border-color: #27272a;
-  color: #18181b;
+  background: #f5ebd6;
+  border-color: #2c241b;
+  color: #2c241b;
 }
-.theme-default .verse-card-ref-badge { background: #f4f4f5; color: #27272a; border: 1px solid #d4d4d8; }
-.theme-default .verse-card-note-box { background: #f4f4f5; color: #3f3f46; }
+.theme-default .verse-card-paper {
+  background-color: #fffdf6;
+  background-image: repeating-linear-gradient(
+    transparent 0px,
+    transparent 25px,
+    rgba(180, 154, 114, 0.22) 25px,
+    rgba(180, 154, 114, 0.22) 26px
+  );
+  border-color: #c2a882;
+}
+.theme-default .vc-corner { background: #dc2626; }
+.theme-default .verse-card-ref-badge { background: #2c241b; color: #fef3c7; }
+.theme-default .verse-card-note-box { background: #f8f1e1; border: 1.5px solid #d6c3a3; color: #443527; }
 
-/* 2) 🌅 따스한 햇살 (1 달란트) */
+/* 2) 🌅 따스한 햇살 도트 편지지 (1 달란트) */
 .verse-card-frame.theme-sunlight {
-  background: linear-gradient(155deg, #fffdf5 0%, #fef3c7 58%, #fde68a 100%);
-  border-color: #d97706;
+  background: #f59e0b;
+  border-color: #78350f;
   color: #451a03;
 }
-.theme-sunlight .verse-card-ref-badge { background: rgba(217, 119, 6, 0.16); color: #92400e; border: 1px solid rgba(217, 119, 6, 0.35); }
-.theme-sunlight .verse-card-note-box { background: rgba(255, 255, 255, 0.65); color: #78350f; border: 1px solid rgba(217, 119, 6, 0.2); }
+.theme-sunlight .verse-card-paper {
+  background-color: #fffbeb;
+  background-image: repeating-linear-gradient(
+    transparent 0px,
+    transparent 25px,
+    rgba(245, 158, 11, 0.16) 25px,
+    rgba(245, 158, 11, 0.16) 26px
+  );
+  border-color: #d97706;
+}
+.theme-sunlight .vc-corner { background: #fef08a; }
+.theme-sunlight .verse-card-ref-badge { background: #b45309; color: #fffbeb; }
+.theme-sunlight .verse-card-note-box { background: #fef3c7; border: 1.5px solid #f59e0b; color: #78350f; }
 
-/* 3) 🌿 푸른 초장 (1 달란트) */
+/* 3) 🌿 푸른 초장 도트 편지지 (1 달란트) */
 .verse-card-frame.theme-pasture {
-  background: linear-gradient(155deg, #f0fdf4 0%, #dcfce7 55%, #bbf7d0 100%);
-  border-color: #16a34a;
+  background: #16a34a;
+  border-color: #14532d;
   color: #052e16;
 }
-.theme-pasture .verse-card-ref-badge { background: rgba(22, 163, 74, 0.16); color: #166534; border: 1px solid rgba(22, 163, 74, 0.35); }
-.theme-pasture .verse-card-note-box { background: rgba(255, 255, 255, 0.68); color: #14532d; border: 1px solid rgba(22, 163, 74, 0.22); }
+.theme-pasture .verse-card-paper {
+  background-color: #f4fdf6;
+  background-image: repeating-linear-gradient(
+    transparent 0px,
+    transparent 25px,
+    rgba(34, 197, 94, 0.14) 25px,
+    rgba(34, 197, 94, 0.14) 26px
+  );
+  border-color: #22c55e;
+  border-bottom: none;
+}
+.theme-pasture .vc-corner { background: #facc15; }
+.theme-pasture .verse-card-ref-badge { background: #15803d; color: #f0fdf4; }
+.theme-pasture .verse-card-note-box { background: #dcfce7; border: 1.5px solid #4ade80; color: #14532d; }
 
-/* 4) 🌌 베들레헴 밤하늘 (1 달란트) */
+/* 4) 🌌 베들레헴 밤하늘 도트 편지지 (1 달란트) */
 .verse-card-frame.theme-starlight {
-  background: radial-gradient(ellipse at 20% 0%, rgba(250, 204, 21, 0.22) 0%, transparent 55%),
-              linear-gradient(160deg, #0b162c 0%, #172554 55%, #1e1b4b 100%);
+  background: #091026;
   border-color: #eab308;
   color: #f8fafc;
+  box-shadow: 0 5px 0 #1e1b4b;
 }
-.theme-starlight .verse-card-ref-badge { background: rgba(250, 204, 21, 0.2); color: #fef08a; border: 1px solid rgba(250, 204, 21, 0.5); }
-.theme-starlight .verse-card-note-box { background: rgba(255, 255, 255, 0.10); color: #e2e8f0; border: 1px solid rgba(250, 204, 21, 0.25); }
-.theme-starlight .verse-card-footer-row { border-top-color: rgba(250, 204, 21, 0.3); color: #fde68a; }
+.theme-starlight .verse-card-paper {
+  background: linear-gradient(180deg, #0d1733 0%, #172554 100%);
+  border-color: rgba(250, 204, 21, 0.55);
+}
+.theme-starlight .vc-corner { background: #fef08a; }
+.theme-starlight .verse-card-ref-badge { background: #facc15; color: #0f172a; }
+.theme-starlight .verse-card-note-box { background: rgba(255, 255, 255, 0.08); border: 1.5px solid rgba(250, 204, 21, 0.4); color: #fef9c3; }
+.theme-starlight .vc-note-prefix { background: rgba(250, 204, 21, 0.25); color: #fef08a; }
+.theme-starlight .verse-card-footer-row { border-top-color: rgba(250, 204, 21, 0.4); color: #fde68a; }
 
-/* 5) 🌸 은혜의 봄빛 (1 달란트) */
+/* 5) 🌸 은혜의 봄빛 도트 편지지 (1 달란트) */
 .verse-card-frame.theme-blossom {
-  background: linear-gradient(155deg, #fff1f2 0%, #fce7f3 55%, #fbcfe8 100%);
-  border-color: #ec4899;
+  background: #f472b6;
+  border-color: #9d174d;
   color: #500724;
 }
-.theme-blossom .verse-card-ref-badge { background: rgba(236, 72, 153, 0.15); color: #9d174d; border: 1px solid rgba(236, 72, 153, 0.35); }
-.theme-blossom .verse-card-note-box { background: rgba(255, 255, 255, 0.68); color: #831843; border: 1px solid rgba(236, 72, 153, 0.22); }
+.theme-blossom .verse-card-paper {
+  background-color: #fff5f8;
+  background-image: repeating-linear-gradient(
+    transparent 0px,
+    transparent 25px,
+    rgba(244, 114, 182, 0.16) 25px,
+    rgba(244, 114, 182, 0.16) 26px
+  );
+  border-color: #f472b6;
+}
+.theme-blossom .vc-corner { background: #fbcfe8; }
+.theme-blossom .verse-card-ref-badge { background: #be185d; color: #fff1f2; }
+.theme-blossom .verse-card-note-box { background: #fce7f3; border: 1.5px solid #f472b6; color: #831843; }
 
-/* 6) 🎄 메리 성탄절 카드 (2 달란트 스페셜) */
+/* 6) 🎄 메리 성탄절 도트 카드 (2 달란트 스페셜 · 픽셀 레드/그린 체크 프레임 + 크림 엽서 속지!) */
 .verse-card-frame.theme-christmas {
-  background:
-    radial-gradient(circle at 88% 12%, rgba(250, 204, 21, 0.28) 0%, transparent 40%),
-    linear-gradient(155deg, #7f1d1d 0%, #991b1b 42%, #14532d 100%);
-  border: 2.5px solid #facc15;
-  color: #fffbeb;
-  box-shadow: 0 12px 28px rgba(127, 29, 29, 0.42), inset 0 0 0 3px rgba(250, 204, 21, 0.25);
+  padding: 9px;
+  border-color: #7f1d1d;
+  color: #2c1a12;
+  background-color: #991b1b;
+  background-image:
+    repeating-conic-gradient(#b91c1c 0% 25%, #166534 0% 50%);
+  background-size: 16px 16px;
+  box-shadow: 0 5px 0 #450a0a;
 }
-.verse-card-frame.theme-christmas::before {
-  content: '🎄 ✨ 🎁 ✨ 🎄';
-  display: block;
-  text-align: center;
-  font-size: 13px;
-  letter-spacing: 5px;
-  margin-bottom: -4px;
-  opacity: 0.92;
+.theme-christmas .verse-card-paper {
+  background-color: #fffcf4;
+  background-image: repeating-linear-gradient(
+    transparent 0px,
+    transparent 25px,
+    rgba(185, 28, 28, 0.10) 25px,
+    rgba(185, 28, 28, 0.10) 26px
+  );
+  border: 2px solid #d97706;
+  box-shadow: inset 0 0 0 2px #fef3c7;
 }
-.theme-christmas .verse-card-ref-badge {
-  background: rgba(250, 204, 21, 0.22);
-  color: #fef08a;
-  border: 1px solid rgba(250, 204, 21, 0.65);
-}
-.theme-christmas .verse-card-note-box {
-  background: rgba(0, 0, 0, 0.24);
-  color: #fef3c7;
-  border: 1px solid rgba(250, 204, 21, 0.38);
-}
-.theme-christmas .verse-card-footer-row {
-  border-top-color: rgba(250, 204, 21, 0.42);
-  color: #fde68a;
-}
+.theme-christmas .vc-corner { background: #facc15; width: 7px; height: 7px; }
+.theme-christmas .verse-card-ref-badge { background: #b91c1c; color: #fef08a; border: 1.5px solid #facc15; }
+.theme-christmas .verse-card-theme-tag { color: #166534; font-weight: 900; }
+.theme-christmas .verse-card-note-box { background: #fef2f2; border: 1.5px dashed #dc2626; color: #7f1d1d; }
+.theme-christmas .vc-note-prefix { background: #166534; color: #fef08a; }
 
-/* 7) ❄️ 눈 내리는 편지지 (2 달란트 스페셜 · 펼치면 실시간 눈송이 낙하!) */
+/* 7) ❄️ 눈 내리는 도트 편지지 (2 달란트 스페셜 · 펼치면 순수 도트 눈송이 낙하!) */
 .verse-card-frame.theme-snowfall {
-  background:
-    radial-gradient(ellipse at 50% -10%, rgba(186, 230, 253, 0.35) 0%, transparent 55%),
-    linear-gradient(170deg, #0c2340 0%, #164e63 55%, #1e3a5f 100%);
-  border: 2px solid #7dd3fc;
+  background: #0c223a;
+  border-color: #7dd3fc;
   color: #f0f9ff;
-  box-shadow: 0 12px 30px rgba(14, 116, 144, 0.4);
+  box-shadow: 0 5px 0 #082f49;
 }
-.theme-snowfall .verse-card-ref-badge {
-  background: rgba(186, 230, 253, 0.2);
-  color: #e0f2fe;
-  border: 1px solid rgba(125, 211, 252, 0.55);
+.theme-snowfall .verse-card-paper {
+  background: linear-gradient(180deg, #0e2a47 0%, #16446b 65%, #1d5582 100%);
+  border-color: rgba(186, 230, 253, 0.55);
+  border-bottom: none;
 }
-.theme-snowfall .verse-card-note-box {
-  background: rgba(255, 255, 255, 0.12);
-  color: #e0f2fe;
-  border: 1px solid rgba(186, 230, 253, 0.3);
-  backdrop-filter: blur(4px);
-}
-.theme-snowfall .verse-card-footer-row {
-  border-top-color: rgba(186, 230, 253, 0.35);
-  color: #bae6fd;
-}
+.theme-snowfall .vc-corner { background: #e0f2fe; }
+.theme-snowfall .verse-card-ref-badge { background: #e0f2fe; color: #0c4a6e; }
+.theme-snowfall .verse-card-note-box { background: rgba(255, 255, 255, 0.12); border: 1.5px solid rgba(186, 230, 253, 0.42); color: #e0f2fe; }
+.theme-snowfall .vc-note-prefix { background: rgba(186, 230, 253, 0.28); color: #ffffff; }
+.theme-snowfall .verse-card-footer-row { border-top-color: rgba(186, 230, 253, 0.35); color: #bae6fd; }
 
-/* ❄️ 편지지 내부 실시간 눈송이 파티클 레이어 */
+/* ❄️ 순수 픽셀 도트 눈송이 파티클 레이어 */
 .verse-card-snow-layer {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 1;
+  z-index: 3;
   overflow: hidden;
 }
 
-.vc-flake {
+.vc-px-flake {
   position: absolute;
-  top: -12px;
-  color: #ffffff;
-  opacity: 0.85;
-  text-shadow: 0 0 6px rgba(186, 230, 253, 0.9);
+  top: -10px;
+  background: #ffffff;
+  border-radius: 0;
+  opacity: 0.9;
+  box-shadow: 0 0 4px rgba(186, 230, 253, 0.85);
   animation: verseCardSnowFall linear infinite;
-  user-select: none;
+}
+
+.vc-px-flake.cross {
+  box-shadow:
+    0 -4px 0 #e0f2fe,
+    0 4px 0 #e0f2fe,
+    -4px 0 0 #e0f2fe,
+    4px 0 0 #e0f2fe;
 }
 
 @keyframes verseCardSnowFall {
   0% {
-    transform: translateY(-10px) translateX(0) rotate(0deg);
+    transform: translateY(-12px) translateX(0);
     opacity: 0;
   }
-  12% {
-    opacity: 0.9;
+  10% {
+    opacity: 0.95;
   }
-  85% {
-    opacity: 0.8;
+  88% {
+    opacity: 0.85;
   }
   100% {
-    transform: translateY(320px) translateX(22px) rotate(180deg);
+    transform: translateY(330px) translateX(20px);
     opacity: 0;
   }
 }
