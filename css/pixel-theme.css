@@ -8406,3 +8406,350 @@ body {
     background-color: transparent;
   }
 }
+
+
+/* ==========================================================================
+   💌 말씀 카드 오픈 & 크리스마스 이벤트 안내 팝업 (.vclaunch-*)
+   ========================================================================== */
+.vclaunch-sheet {
+  max-width: 430px;
+  width: 93vw;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.vclaunch-header {
+  background: linear-gradient(135deg, #fffbeb 0%, #fdf2f8 100%);
+  border-bottom: 1.5px solid #fde68a;
+}
+
+.vclaunch-new-badge {
+  font-size: 10px;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f59e0b, #ec4899);
+  color: #ffffff;
+  letter-spacing: 0.4px;
+}
+
+.vclaunch-body {
+  overflow-y: auto;
+  padding: 14px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.vclaunch-intro {
+  font-size: 13px;
+  color: var(--text-color, #27272a);
+  text-align: center;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.vclaunch-guide-card {
+  background: rgba(0, 0, 0, 0.025);
+  border: 1.5px solid var(--border-color, #e4e4e7);
+  border-radius: 13px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vclaunch-step-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 900;
+  color: var(--text-color, #18181b);
+}
+
+.vclaunch-step-num {
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: #18181b;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.vclaunch-step-desc {
+  font-size: 12px;
+  color: var(--text-muted, #52525b);
+  line-height: 1.55;
+  margin: 0;
+}
+
+/* 실제 앱 화면 축소 예시 목업 */
+.vclaunch-mockup {
+  background: var(--card-bg, #ffffff);
+  border: 1.5px dashed #d4d4d8;
+  border-radius: 11px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+.vcm-header {
+  font-size: 11px;
+  font-weight: 800;
+  color: #52525b;
+  border-bottom: 1px solid #f4f4f5;
+  padding-bottom: 5px;
+}
+
+.vcm-friend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vcm-avatar-dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #f4f4f5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+}
+
+.vcm-friend-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: #18181b;
+}
+
+.vcm-friend-sub {
+  font-size: 10.5px;
+  color: #71717a;
+}
+
+.vcm-btn-row {
+  display: flex;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.vcm-btn-ghost {
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: #f4f4f5;
+  color: #52525b;
+}
+
+.vcm-btn-green {
+  flex: 1;
+  text-align: center;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.vcm-btn-highlight {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 2px solid #d97706;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 900;
+  box-shadow: 0 3px 10px rgba(217, 119, 6, 0.22);
+}
+
+.vcm-pointer-tag {
+  font-size: 10.5px;
+  background: #dc2626;
+  color: #ffffff;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+/* 목업 2: 성경 본문 & 플로팅 툴바 */
+.vcm-verse-line {
+  display: flex;
+  gap: 6px;
+  padding: 7px 8px;
+  border-radius: 7px;
+  background: rgba(255, 235, 59, 0.26);
+  font-size: 11.5px;
+  color: #18181b;
+  line-height: 1.5;
+}
+
+.vcm-verse-num {
+  font-weight: 900;
+  color: #b45309;
+  flex-shrink: 0;
+}
+
+.vcm-toolbar {
+  background: #ffffff;
+  border: 1.5px solid #e4e4e7;
+  border-radius: 10px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.vcm-toolbar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.vcm-toolbar-ref {
+  font-size: 11px;
+  font-weight: 800;
+  color: #18181b;
+}
+
+.vcm-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.vcm-send-pill {
+  font-size: 11px;
+  font-weight: 900;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #fce7f3;
+  border: 1.5px solid #db2777;
+  color: #9d174d;
+}
+
+.vcm-pointer-inline {
+  margin-left: 2px;
+}
+
+.vcm-close-x {
+  font-size: 11px;
+  color: #71717a;
+}
+
+.vcm-toolbar-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.vcm-dots {
+  display: flex;
+  gap: 4px;
+}
+
+.vcm-dots span {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  display: inline-block;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.vcm-mini-tools {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #52525b;
+}
+
+.vclaunch-tip {
+  font-size: 11px;
+  color: #71717a;
+  font-weight: 600;
+}
+
+/* 🎄 크리스마스 이벤트 놓치지 마세요 배너 */
+.vclaunch-xmas-banner {
+  background: linear-gradient(155deg, #0d2a22 0%, #143d2d 60%, #1c2e4a 100%);
+  border: 1.5px solid #facc15;
+  border-radius: 13px;
+  padding: 13px 12px;
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.vclaunch-xmas-head {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #fef08a;
+}
+
+.vclaunch-xmas-desc {
+  font-size: 11.8px;
+  color: #e2e8f0;
+  line-height: 1.58;
+  margin: 0;
+}
+
+.vclaunch-xmas-cta {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  border: 1.5px solid #fef08a;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 900;
+  margin-top: 2px;
+}
+
+/* 하단 푸터 (다신 보지 않기 / 확인했어요) */
+.vclaunch-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px !important;
+  border-top: 1px solid var(--border-color, #e4e4e7);
+}
+
+.btn-vclaunch-dismiss {
+  background: transparent;
+  border: 1.5px solid var(--border-color, #d4d4d8);
+  color: var(--text-muted, #71717a);
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-vclaunch-ok {
+  flex: 1;
+  background: #18181b;
+  color: #ffffff;
+  border: none;
+  padding: 11px 16px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+}

@@ -27,7 +27,7 @@
   <meta http-equiv="Expires" content="0">
 
   <!-- Pretendard & Minimal Theme -->
-  <link rel="stylesheet" href="css/pixel-theme.css?v=14.2">
+  <link rel="stylesheet" href="css/pixel-theme.css?v=14.3">
 </head>
 
 <body>
@@ -1778,6 +1778,119 @@
       </div>
     </div>
 
+    <!-- ==================== 💌 말씀 카드 오픈 & 크리스마스 이벤트 안내 팝업 ==================== -->
+    <div id="verse-card-launch-modal-overlay" class="modal-overlay" style="display: none; z-index: 10012;"
+      onclick="if(event.target===this) App.closeVerseCardLaunchModal(false)">
+      <div class="modal-sheet vclaunch-sheet">
+        <div class="modal-header vclaunch-header">
+          <div style="display: flex; align-items: center; gap: 7px;">
+            <span class="vclaunch-new-badge">NEW</span>
+            <span style="font-weight: 900; font-size: 15px;">💌 말씀 카드 보내기 오픈!</span>
+          </div>
+          <button type="button" class="btn-icon-close" onclick="App.closeVerseCardLaunchModal(false)" title="닫기">&times;</button>
+        </div>
+
+        <div class="modal-body vclaunch-body">
+          <p class="vclaunch-intro">
+            이제 양떼목장 지체들과 은혜받은 성경 구절을<br>
+            <strong>도트 편지지(7종)</strong>에 담아 서로 주고받을 수 있어요! ✨
+          </p>
+
+          <!-- 방법 1: 양떼목장(친구창)에서 보내기 -->
+          <div class="vclaunch-guide-card">
+            <div class="vclaunch-step-title">
+              <span class="vclaunch-step-num">1</span>
+              <span>양떼목장(친구창)에서 보내기</span>
+            </div>
+            <p class="vclaunch-step-desc">
+              하단 <strong>[양떼목장]</strong> 탭에서 친구 찰스를 누르고, 프로필 아래 <strong>[💌 말씀 카드 보내기]</strong>를 눌러보세요!
+            </p>
+            <!-- 미니 화면 예시 1: 친구 프로필 목업 -->
+            <div class="vclaunch-mockup">
+              <div class="vcm-header">🐑 양떼목장 친구 정보</div>
+              <div class="vcm-friend-row">
+                <span class="vcm-avatar-dot">🐑</span>
+                <div>
+                  <div class="vcm-friend-name">서원경 지체</div>
+                  <div class="vcm-friend-sub">3단계 찰스 · 🔥 7일 연속 통독</div>
+                </div>
+              </div>
+              <div class="vcm-btn-row">
+                <span class="vcm-btn-ghost">⭐ 즐겨찾기</span>
+                <span class="vcm-btn-green">🌿 응원과 풀 보내기</span>
+              </div>
+              <div class="vcm-btn-highlight">
+                <span>💌 말씀 카드 보내기</span>
+                <span class="vcm-pointer-tag">👈 여기!</span>
+              </div>
+            </div>
+            <div class="vclaunch-tip">💡 내 하이라이트 · 추천 말씀 12선 · 신구약 66권 중 자유롭게 선택!</div>
+          </div>
+
+          <!-- 방법 2: 말씀 읽다가 구절 선택해서 보내기 -->
+          <div class="vclaunch-guide-card">
+            <div class="vclaunch-step-title">
+              <span class="vclaunch-step-num">2</span>
+              <span>말씀을 읽다가 구절 선택해서 보내기</span>
+            </div>
+            <p class="vclaunch-step-desc">
+              성경을 읽다가 마음에 닿은 <strong>말씀 구절을 터치</strong>하면 뜨는 창에서 오른쪽 위 <strong>[💌 보내기]</strong>를 눌러보세요!
+            </p>
+            <!-- 미니 화면 예시 2: 성경 리더 & 플로팅 툴바 목업 -->
+            <div class="vclaunch-mockup">
+              <div class="vcm-verse-line">
+                <span class="vcm-verse-num">28</span>
+                <span>수고하고 무거운 짐 진 자들아 다 내게로 오라 내가 너희를 쉬게 하리라</span>
+              </div>
+              <div class="vcm-toolbar">
+                <div class="vcm-toolbar-top">
+                  <span class="vcm-toolbar-ref">마태복음 11:28</span>
+                  <div class="vcm-toolbar-right">
+                    <span class="vcm-send-pill">💌 보내기 <strong class="vcm-pointer-inline">👈</strong></span>
+                    <span class="vcm-close-x">✕</span>
+                  </div>
+                </div>
+                <div class="vcm-toolbar-bottom">
+                  <div class="vcm-dots">
+                    <span style="background:#ffd600;"></span>
+                    <span style="background:#4caf50;"></span>
+                    <span style="background:#29b6f6;"></span>
+                    <span style="background:#ec407a;"></span>
+                    <span style="background:#ab47bc;"></span>
+                  </div>
+                  <div class="vcm-mini-tools">📝 노트 · 📋 복사</div>
+                </div>
+              </div>
+            </div>
+            <div class="vclaunch-tip">📬 받은 편지와 보낸 편지는 상단 <strong>편지봉투 → 💌 말씀 카드함</strong>에 보관돼요!</div>
+          </div>
+
+          <!-- 🎄 크리스마스 트리 이벤트 놓치지 마세요 배너 -->
+          <div class="vclaunch-xmas-banner">
+            <div class="vclaunch-xmas-head">
+              <span>🎄 12월 크리스마스 트리 이벤트 진행 중!</span>
+            </div>
+            <p class="vclaunch-xmas-desc">
+              홈 화면 왼쪽 아래 <strong>🔮 스노우볼 아이콘</strong>을 눌러 나만의 트리를 키워보세요!<br>
+              말씀 통독으로 나무가 자라고, <strong>말씀 편지를 보내면 트리 장식 포인트(+1P)</strong>도 쌓이니 절대 놓치지 마세요! 🎁✨
+            </p>
+            <a href="christmas-event.html" class="vclaunch-xmas-cta" onclick="App.closeVerseCardLaunchModal(false)">
+              🎄 크리스마스 트리 이벤트 바로가기 ➔
+            </a>
+          </div>
+        </div>
+
+        <div class="modal-footer vclaunch-footer">
+          <button type="button" class="btn-vclaunch-dismiss" onclick="App.closeVerseCardLaunchModal(true)">
+            다신 보지 않기
+          </button>
+          <button type="button" class="btn-vclaunch-ok" onclick="App.closeVerseCardLaunchModal(false)">
+            확인했어요 ✨
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- ==================== 💌 서로 말씀 카드 보내기 모달 ==================== -->
     <div id="send-verse-modal-overlay" class="modal-overlay" style="display: none; z-index: 10005;"
       onclick="if(event.target===this) App.closeSendVerseModal()">
@@ -2389,7 +2502,7 @@
   <script src="js/auth.js?v=12.4"></script>
   <script src="js/storage.js?v=12.6"></script>
   <script src="js/talent.js?v=12.8"></script>
-  <script src="js/app.js?v=14.2"></script>
+  <script src="js/app.js?v=14.3"></script>
 
 </body>
 

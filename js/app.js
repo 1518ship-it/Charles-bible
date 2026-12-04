@@ -77,10 +77,11 @@ const App = {
     // 🔔 모바일 웹앱(PWA) 서비스 워커 및 푸시 알림 초기화
     this.initServiceWorkerAndPush();
 
-    // 🔔 로그인된 사용자에게 푸시 알람 동의 안내 팝업 표시 (미동의 & 다시보지않기 미체크 시)
+    // 🔔 로그인된 사용자에게 푸시 알람 동의 안내 팝업 & 말씀 카드 오픈 안내 팝업 표시
     if (AuthService.isAuthenticated()) {
       setTimeout(() => {
         this.checkAndShowPushPromptModal();
+        this.checkAndShowVerseCardLaunchModal();
       }, 600);
     }
 
@@ -322,6 +323,7 @@ const App = {
             this.syncPushSubscriptionIfGranted();
             setTimeout(() => {
               this.checkAndShowPushPromptModal();
+              this.checkAndShowVerseCardLaunchModal();
             }, 500);
             const callName = AuthService.getUserCallName(result.user);
             this.showToast(`환영합니다, ${callName}!`);
@@ -6391,6 +6393,41 @@ const App = {
         setTimeout(() => targetRow.classList.remove('verse-jump-highlight'), 2400);
       }
     }, 280);
+  },
+
+  // ==================== 💌 말씀 카드 오픈 & 크리스마스 이벤트 안내 팝업 ====================
+  checkAndShowVerseCardLaunchModal() {
+    if (typeof AuthService === 'undefined' || !AuthService.isAuthenticated()) return;
+    if (localStorage.getItem('charles_verse_card_launch_notice_dismissed_v1') === 'true') return;
+
+    // 이미 다른 중요 모달(온보딩, 푸시 동의, 완독 축하, 말씀 보내기 등)이 열려 있으면 겹치지 않도록 양보
+    const blockingIds = [
+      'onboarding-modal-overlay',
+      'push-prompt-modal-overlay',
+      'bible-completion-modal-overlay',
+      'send-verse-modal-overlay',
+      'message-modal-overlay'
+    ];
+    for (const id of blockingIds) {
+      const el = document.getElementById(id);
+      if (el && el.style.display === 'flex') return;
+    }
+
+    const overlay = document.getElementById('verse-card-launch-modal-overlay');
+    if (overlay) {
+      overlay.style.display = 'flex';
+    }
+  },
+
+  closeVerseCardLaunchModal(dontShowAgain = false) {
+    if (typeof RetroAudio !== 'undefined') RetroAudio.click();
+    if (dontShowAgain) {
+      localStorage.setItem('charles_verse_card_launch_notice_dismissed_v1', 'true');
+    }
+    const overlay = document.getElementById('verse-card-launch-modal-overlay');
+    if (overlay) {
+      overlay.style.display = 'none';
+    }
   }
 };
 
